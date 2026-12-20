@@ -1,0 +1,26 @@
+Use your image generation tool to create ONE image, a sticker sheet of 16 grocery icons, and save it as the file `bogen-01-pilot.png` in the current directory (PNG with a real transparent background, square, as large as the tool allows). Do not write any code and do not change any other file.
+
+Style: photo-realistic product pictures like the item images in a premium grocery delivery app. Clean studio product photography, soft even light from the top left, natural true colours, crisp edges. Slightly simplified so every icon still reads at 40 px: packaging keeps its real shape, proportions, colours, logo position and main label layout from the reference, while small print (ingredient lists, barcodes, nutrition tables, seals, Nutri-Score) is left out or reduced to simple clean shapes. Large brand and product names on a pack are spelled exactly as in the reference. Never invent other text.
+Camera: every icon is ONE single object (or one tight group where stated), all seen from the same three-quarter view, slightly from above and slightly from the left. Products stand upright where the real product stands. Flat packs lean slightly back like a product shot.
+No shadow, no reflection, no ground plane, no background plate, no outline, no sticker border, no glow.
+Layout: a clean grid of 4 columns and 4 rows. Every icon is centred in its cell and fills about 80 % of it, with clear transparent space around it so each one can be cut out separately. All icons have roughly the same visual size, nothing overlaps, nothing touches the cell borders. Transparent background, no grid lines, no labels, no numbers.
+
+The attached reference sheet shows the real products. Each one carries a black tag with the number of the cell it belongs to. Use it only as reference for those cells. Do not copy the number tags or the white background.
+
+Icons in reading order, row by row, left to right:
+1. milk (reference 1): the tall 1 litre fresh milk carton with a white screw cap, dark violet-blue top, light green body, round green "bio" leaf logo, "Frische Vollmilch"
+2. eggs (reference 2): the closed carton of 10 eggs, grey-beige pulp with the light green label "bio 10 Eier"
+3. bananas: a bunch of four ripe yellow bananas, no sticker
+4. cheese (reference 4): the flat rectangular light green pack "bio Gouda in Scheiben" with the picture of the cheese slices
+5. bread: one whole dark wholegrain rye loaf without packaging, rustic oval shape, floured crust with grains and seeds, the end cut off so the dense dark crumb is visible
+6. fruit: a tight group of an orange, a green pear, a small bunch of red grapes and half a kiwi
+7. vegetarian cold cuts (reference 7): the upright flat pack with rounded top "Rügenwalder Mühle Veganer Schinken Spicker Mortadella": green meadow at the top with the red windmill logo, cream label area with dark green "Schinken Spicker" and a red "MORTADELLA" banner, picture of pale pink slices on dark bread at the bottom
+8. cream cheese (reference 8): the flat oval tub with dark blue rim and light green lid "bio Frischkäse Natur"
+9. apples: two red-yellow apples close together, one with a small green leaf
+10. bake-at-home rolls (reference 10): the flat clear pack with four pale part-baked rolls and the light green label "bio Steinofen-Krusti" on the right
+11. margarine (reference 11): the round cream-yellow tub with brown lid rim, "Bellasan Pflanzen Margarine", yellow rapeseed flowers
+12. toilet paper (reference 12): the clear multi-pack of white toilet rolls with the light blue wave label "kokett"
+13. bell peppers: a tight group of three bell peppers, one red, one yellow, one green
+14. yoghurt (reference 14): the large light green 500 g cup with dark blue lid rim, "bio Cremiger Joghurt"
+15. quark (reference 15): the white rectangular 500 g tub with light blue lid, "Milsani Speisequark"
+16. vegetables: a tight group of a carrot with green top, a broccoli floret, a red tomato and a zucchini

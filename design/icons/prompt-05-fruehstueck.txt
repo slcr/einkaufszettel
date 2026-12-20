@@ -1,0 +1,28 @@
+Use your image generation tool to create ONE image, a sticker sheet of 16 grocery icons, and save it as the file `bogen-05-fruehstueck.png` in the current directory (PNG with a real transparent background, square, as large as the tool allows). Do not write any code and do not change any other file.
+
+The attached image is an earlier sheet of the same icon set. Match it exactly in rendering style, lighting, camera angle, level of detail and the size of the objects in their cells. Do not repeat its items.
+
+Style: photo-realistic product pictures like the item images in a premium grocery delivery app. Clean studio product photography, soft even light from the top left, natural true colours, crisp edges. Slightly simplified so every icon still reads at 40 px: packaging has a realistic shape and a clear main label, small print (ingredient lists, barcodes, nutrition tables, seals) is left out.
+Text on packs: only the words given in quotes below, spelled exactly like that (they are German). Never invent other text. Where a real brand is named, use its real packaging design as closely as you can.
+Store-brand items marked [bio] use the same design as the "bio" packs on the attached sheet: light green pack, round dark green "bio" leaf logo, dark green serif product name.
+Camera: every icon is ONE single object (or one tight group where stated), all seen from the same three-quarter view, slightly from above and slightly from the left. Products stand upright where the real product stands.
+No shadow, no reflection, no ground plane, no background plate, no outline, no sticker border, no glow.
+Layout: a clean grid of 4 columns and 4 rows. Every icon is centred in its cell and fills about 80 % of it, with clear transparent space around it so each one can be cut out separately. All icons have roughly the same visual size, nothing overlaps, nothing touches the cell borders. Transparent background, no grid lines, no labels, no numbers.
+
+Icons in reading order, row by row, left to right:
+1. rolled oats: a 500 g paper bag, "Haferflocken zart" [bio]
+2. jam: the "Schwartau Samt" jar of smooth strawberry jam with a red lid
+3. honey: a glass jar of golden honey with a golden lid, "Honig"
+4. Nutella: the Nutella jar with the white lid
+5. muesli: a bag of crunchy muesli with a clear window, "Knusper Müsli" [bio]
+6. the dark blue box "Kölln Schmelzflocken"
+7. the cereal box "Kellogg's Crunchy Nut"
+8. almond butter: a glass jar of light brown almond butter with almonds on the label, "Mandelmus"
+9. corn flakes: a cereal box with a bowl of golden corn flakes pictured, "Corn Flakes"
+10. apple purée: a glass jar with a green lid and apples on the label, "Apfelmark" [bio]
+11. cocoa: a yellow canister of cocoa drink powder with a cup of cocoa pictured, "Kakao"
+12. the "Ovomaltine Crunchy Cream" spread jar with the orange lid and orange label
+13. kids muesli: a colourful cereal box with a friendly cartoon animal, "Kinder Müsli"
+14. granola: a stand-up pouch with a clear window showing crunchy granola clusters, "Granola"
+15. maple syrup: a glass bottle of amber maple syrup with a red maple leaf on the label, "Ahornsirup"
+16. tofu mince: a flat tray pack with a clear window showing crumbled tofu mince, green label, "Tofu Hack"

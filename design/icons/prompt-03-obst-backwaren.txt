@@ -1,0 +1,28 @@
+Use your image generation tool to create ONE image, a sticker sheet of 16 grocery icons, and save it as the file `bogen-03-obst-backwaren.png` in the current directory (PNG with a real transparent background, square, as large as the tool allows). Do not write any code and do not change any other file.
+
+The attached image is an earlier sheet of the same icon set. Match it exactly in rendering style, lighting, camera angle, level of detail and the size of the objects in their cells. Do not repeat its items.
+
+Style: photo-realistic product pictures like the item images in a premium grocery delivery app. Clean studio product photography, soft even light from the top left, natural true colours, crisp edges. Slightly simplified so every icon still reads at 40 px: packaging has a realistic shape and a clear main label, small print (ingredient lists, barcodes, nutrition tables, seals) is left out.
+Text on packs: only the words given in quotes below, spelled exactly like that (they are German). Never invent other text. Where a real brand is named, use its real packaging design as closely as you can.
+Store-brand items marked [bio] use the same design as the "bio" packs on the attached sheet: light green pack, round dark green "bio" leaf logo, dark green serif product name.
+Camera: every icon is ONE single object (or one tight group where stated), all seen from the same three-quarter view, slightly from above and slightly from the left. Products stand upright where the real product stands.
+No shadow, no reflection, no ground plane, no background plate, no outline, no sticker border, no glow.
+Layout: a clean grid of 4 columns and 4 rows. Every icon is centred in its cell and fills about 80 % of it, with clear transparent space around it so each one can be cut out separately. All icons have roughly the same visual size, nothing overlaps, nothing touches the cell borders. Transparent background, no grid lines, no labels, no numbers.
+
+Icons in reading order, row by row, left to right:
+1. kiwi: one whole kiwi and one half
+2. kohlrabi: one pale green kohlrabi with leaves
+3. shallots: three shallots
+4. mandarins: two mandarins, one with a green leaf
+5. pomegranate: one pomegranate with a cut wedge showing the seeds
+6. pineapple: one whole pineapple
+7. parsley: a bunch of fresh curly parsley
+8. grapes: a bunch of green grapes
+9. rocket: a small heap of fresh rocket leaves
+10. pointed peppers: two long red pointed peppers
+11. baguette: one golden baguette
+12. rusks: the orange pack "Brandt Zwieback" with golden rusk slices
+13. ice cream: a round family tub of vanilla ice cream with the lid on, a scoop of vanilla ice cream pictured on it, "Vanille Eis"
+14. frozen pizza: a flat square pizza box with a picture of a pizza margherita, "Pizza Margherita"
+15. juice: a 1 litre carton of orange juice with a screw cap and a picture of oranges, "Orangensaft" [bio]
+16. grape juice: a glass bottle of dark red grape juice, "Traubensaft"

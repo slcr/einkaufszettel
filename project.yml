@@ -1,0 +1,102 @@
+name: Einkaufszettel
+options:
+  bundleIdPrefix: de.chrisjahn
+  deploymentTarget:
+    iOS: "27.0"
+    macOS: "27.0"
+  developmentLanguage: de
+settings:
+  base:
+    DEVELOPMENT_TEAM: W8TV33QXTU
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Einkaufszettel:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: Einkaufszettel
+        excludes: ["Info.plist", "*.entitlements"]
+    # iOS. macOS hat eine eigene Datei (Sandbox, und Push heißt dort anders), siehe CODE_SIGN_ENTITLEMENTS.
+    entitlements:
+      path: Einkaufszettel/Einkaufszettel.entitlements
+      properties:
+        aps-environment: development
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.de.chrisjahn.einkaufszettel
+        com.apple.developer.icloud-services:
+          - CloudKit
+        # Der Store liegt im Ordner der Gruppe, damit das Widget ihn lesen kann.
+        com.apple.security.application-groups:
+          - group.de.chrisjahn.einkaufszettel
+    dependencies:
+      - target: EinkaufszettelWidget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.chrisjahn.einkaufszettel
+        GENERATE_INFOPLIST_FILE: YES
+        # Nur die Schlüssel, für die es keine INFOPLIST_KEY-Einstellung gibt (CloudKit-Einladungen, Push).
+        INFOPLIST_FILE: Einkaufszettel/Info.plist
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Einkaufszettel/Einkaufszettel-macOS.entitlements
+        INFOPLIST_KEY_CFBundleDisplayName: Einkaufszettel
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.lifestyle
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Einkaufszettel gleicht deine Listen mit Home Assistant in deinem Heimnetz ab.
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIUserInterfaceStyle: Light
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+  # Das Widget liest dieselben Store-Dateien wie die App und bringt Modell, Katalog und Icons selbst mit.
+  EinkaufszettelWidget:
+    type: app-extension
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: EinkaufszettelWidget
+        excludes: ["Info.plist", "*.entitlements"]
+      - path: Einkaufszettel/Model
+        # Teilen braucht die App-Oberfläche.
+        excludes: ["ListSharing.swift"]
+      - path: Einkaufszettel/Resources
+      - path: Einkaufszettel/Intents/OpenListIntent.swift
+      - path: Einkaufszettel/Views/ItemIcon.swift
+      - path: Einkaufszettel/Views/Theme.swift
+      - path: Einkaufszettel/Assets.xcassets
+    entitlements:
+      path: EinkaufszettelWidget/EinkaufszettelWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.de.chrisjahn.einkaufszettel
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.chrisjahn.einkaufszettel.widget
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: EinkaufszettelWidget/Info.plist
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": EinkaufszettelWidget/EinkaufszettelWidget-macOS.entitlements
+        INFOPLIST_KEY_CFBundleDisplayName: Einkaufszettel
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SKIP_INSTALL: YES
+  EinkaufszettelTests:
+    type: bundle.unit-test
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: EinkaufszettelTests
+    dependencies:
+      - target: Einkaufszettel
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Einkaufszettel:
+    build:
+      targets:
+        Einkaufszettel: all
+        EinkaufszettelTests: [test]
+    test:
+      targets:
+        - EinkaufszettelTests

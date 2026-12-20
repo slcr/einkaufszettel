@@ -1,0 +1,158 @@
+# Einkaufszettel
+
+Private Einkaufszettel-App für den Haushalt. Ersatz für PON, bewusst schlank.
+Stand der Abstimmung: 20.12.2026.
+
+## Produkt
+
+- iOS und macOS aus einer SwiftUI-Codebasis, ab iOS 27 / macOS 27.
+- Verteilung privat über TestFlight, kein App Store.
+- Nur Deutsch, nur Light Mode (kein Umschalter, kein Dark Mode).
+- App-Icon: das ganze Icon ist eine blaue Einkaufstasche (dunkle Rückwand, hellere Vorderseite),
+  ihr weißer Henkel hängt als Lächeln zwischen zwei Löchern, nah an der grünen Vorlage
+  (`design/appicon/referenz.png`). Dasselbe Blau ist die Akzentfarbe, auf hellem, leicht warmem
+  Hintergrund.
+
+## Listen
+
+- Mehrere Listen, „Einkauf" ist der Standard. Weitere z. B. Drogerie, Baumarkt, IKEA.
+- Jede Liste wird einzeln per Link geteilt (CloudKit). Ungeteilte Listen bleiben privat.
+  Alle Teilnehmer dürfen schreiben, löschen darf nur der Besitzer.
+- Alles Gelernte hängt an der Liste und wird mit ihr geteilt: Häufigkeiten und Freitext-Artikel
+  samt Kategorie. Es gibt keinen listenübergreifenden Haushalts-Zustand.
+- iOS startet in der zuletzt gewählten Liste, der Titel ist das Menü zum Listenwechsel.
+  macOS hat eine Seitenleiste. Keine Tab-Bar.
+
+## Liste benutzen
+
+- Gruppiert nach Kategorien in Laufreihenfolge, darin alphabetisch. Leere Kategorien sind
+  ausgeblendet. Reihenfolge: Obst & Gemüse, Brot & Backwaren, Kühlregal, Fleisch, Fisch & Veggie,
+  Frühstück & Aufstriche, Vorrat & Konserven, Tiefkühl, Getränke, Süßes & Snacks, Haushalt,
+  Drogerie, Sonstiges.
+- Tap auf die Zeile hakt ab. Der Artikel bleibt an seiner Stelle, ausgegraut und durchgestrichen,
+  damit man beim Einkaufen nachprüfen kann. Ein weiterer Tap nimmt den Haken zurück.
+- Erst „Aufräumen" oder Herunterziehen der Liste entfernt die abgehakten Artikel.
+- Swipe nach links löscht. Swipe nach rechts öffnet das Edit-Sheet (Name, Anzahl, optionale Notiz,
+  Kategorie). Long-Press bzw. Rechtsklick öffnet es ebenfalls.
+- Anzahl ohne Einheit. Anzahl 1 wird nicht angezeigt.
+- Ändern zwei Personen dasselbe Item, gewinnt die letzte Änderung.
+
+## Hinzufügen
+
+- Raster mit vier Spalten (auf breiteren Fenstern mehr), sortiert nach Häufigkeit dieser Liste;
+  neuere Käufe zählen stärker (Halbwertszeit 90 Tage). Ohne Verlauf gilt die Reihenfolge aus PON.
+- Chips: „Häufig" (Standard), „Zuletzt" (die 30 zuletzt hinzugefügten) und die Kategorien.
+- Ein Tap fügt mit Anzahl 1 hinzu, ein Tap auf die aktive Kachel nimmt den Artikel wieder ganz
+  herunter. Artikel auf der Liste zeigen oben rechts ihre Anzahl statt des Plus; ein Tipp darauf
+  erhöht um 1, das Minus oben links verringert um 1.
+- Suchfeld und Chips stehen fest, das Raster läuft darunter verwischt aus.
+- Beim Tippen wechselt die Ansicht auf Listenzeilen. „3 Milch" oder „drei Milch" setzt die Anzahl.
+  Ein unbekannter Name wird Freitext-Artikel mit Buchstaben-Kachel in „Sonstiges"; die Kategorie
+  lässt sich im Edit-Sheet ändern und wird gemerkt.
+
+## Katalog und Icons
+
+- Startkatalog aus der PON-Häufig-Liste plus Nachtrag (157 Artikel), in der App gebündelt
+  (`Einkaufszettel/Resources/Katalog.json`). Aliasse für Suche und Sprache (Klopapier, Karotten).
+- Icons: fotorealistisch, einzelnes Objekt in einheitlicher Dreiviertel-Ansicht, transparentes PNG
+  ohne eingebackenen Schatten, Objekt füllt etwa 80 % der Zelle.
+- Erzeugt als 4×4-Sheets über die Codex-CLI, nach Kategorie gruppiert. Zuerst ein Pilot-Sheet der
+  16 häufigsten Artikel; wirkt es im Raster zu weich, Wechsel auf 3×3.
+- Marken: Frischware generisch. Eigenmarken nach der Bio-Variante von Aldi Nord, sonst Edeka.
+  Genannte Marken im Original (Nutella, Babybel, Ovomaltine, Lavera, Samt, Kaiser Natron).
+  Anders gekauft als die Eigenmarke: Hafermilch ist Alpro ohne Zucker, daneben Oatly Barista (grau)
+  als eigener Artikel; Margarine ist Becel Gold; passierte Tomaten sind die Dose von Mutti.
+  Kekse sind gemischt (nicht nur Butterkekse), Lachs ist ein frisches Filet.
+  Aufschnitt ist vegetarisch und meistens von Rügenwalder Mühle (Veganer Schinken Spicker).
+  Brot ist ein ganzer Vollkornlaib ohne Verpackung.
+  Vor jedem Sheet gibt es eine Tabelle „Artikel → Referenzprodukt" zur Korrektur.
+- Neue Sheets kommen mit einem neuen TestFlight-Build.
+- Freitext-Artikel, die mindestens dreimal vorkamen, sind Kandidaten für das nächste Sheet.
+
+## Siri und Widget
+
+- „Hey Siri, Milch auf den Einkaufszettel", Synonym „Zettel". Katalog-Artikel gehen in einem Satz,
+  bei Unbekanntem fragt Siri nach (App Shortcuts können keinen Freitext in einem Satz).
+- Siri setzt immer Anzahl 1 und wählt die Liste, auf der der Artikel bisher am häufigsten stand;
+  Unbekanntes landet in „Einkauf".
+- Interaktives Widget zum Abhaken, Liste wählbar, Standard „Einkauf". Offenes steht in
+  Laufreihenfolge vorn, Abgehaktes dahinter; die Kopfzeile öffnet die Liste in der App.
+  Wird voraussichtlich nicht genutzt, daher nicht weiter verfeinert (lange Namen kürzen in zwei
+  Spalten, kleine Größe und Listenwahl sind ungeprüft).
+
+## Home Assistant (optional)
+
+- CloudKit ist die Wahrheit, HA ist Zusatz. HA kann nicht selbst in CloudKit schreiben, der
+  Abgleich läuft über die App.
+- Adresse (intern und extern) und Token liegen pro Gerät im Schlüsselbund. Die Zuordnung
+  „App-Liste ↔ HA-Liste" (Local To-do) hängt an der Liste und wird mitgeteilt.
+- Abgleich beidseitig, sobald eine App-Instanz offen ist und HA erreicht:
+  - HA → App: angesagte Artikel werden importiert („Drei Milch" wird 3× Milch und dem Katalog
+    zugeordnet), Abhaken und Löschen in HA wirken in der App.
+  - App → HA: Titel ist der Artikelname, Anzahl und Notiz stehen in der Beschreibung („3× · Bio").
+  - Bei Konflikten gewinnt die App.
+- So entscheidet der Abgleich (`HAListSync`): Jeder Artikel merkt sich die UID seines HA-Eintrags und
+  den Stand, der zuletzt auf beiden Seiten gleich war. Hat sich seitdem nur HA geändert, übernimmt
+  die App; hat sich die App geändert, schreibt sie nach HA. Fehlt ein verknüpfter Eintrag in HA,
+  wird der Artikel in der App gelöscht, außer er wurde dort inzwischen geändert.
+  - Steht ein angesagter Artikel schon auf der Liste, zählt die App die Anzahl hoch und entfernt
+    den doppelten HA-Eintrag.
+  - Was in HA beim ersten Abgleich schon erledigt ist, kommt nicht auf die Liste.
+  - Schutz: Fehlen in HA auf einmal alle verknüpften Einträge und sind mehrere davon noch offen,
+    gilt die HA-Liste als geleert oder neu angelegt. Dann löscht die App nichts und füllt HA wieder.
+- Die App fragt alle 15 Sekunden nach und schreibt eigene Änderungen nach knapp einer Sekunde.
+  Schreibend ruft sie nur `todo.add_item`, `todo.update_item` und `todo.remove_item` auf.
+- Einstellen: iPhone über das Listenmenü im Titel („Home Assistant"), Mac über Einstellungen.
+- Das Wand-iPad kann die App in Split View als Sofort-Brücke zeigen (gleicher Code).
+- „Ankunft am Supermarkt"-Hinweis ist eine HA-Automation, kein App-Code.
+
+## Technik
+
+- Core Data mit `NSPersistentCloudKitContainer` (SwiftData kann nicht zwischen Apple-IDs teilen).
+  Freigabe pro Liste über Zonen-Sharing.
+- Projektdatei per XcodeGen: `xcodegen generate` erzeugt `Einkaufszettel.xcodeproj` aus `project.yml`.
+- Bundle-ID `de.chrisjahn.einkaufszettel`, Widget `de.chrisjahn.einkaufszettel.widget`.
+- Die Store-Dateien liegen im Ordner der App-Gruppe `group.de.chrisjahn.einkaufszettel`. Das Widget
+  öffnet sie ohne CloudKit; was es schreibt, liest die App aus dem Verlauf des Stores
+  (`Persistence.mergeWidgetChanges`). Soll das Widget wieder raus, dann vor dem ersten Geräte-Build:
+  danach müsste der Store umziehen.
+- Swift 6, Main-Actor als Standard-Isolation.
+- Das Datenmodell hat bisher eine Version und wurde an Ort und Stelle erweitert. Sobald die App auf
+  einem Gerät läuft, braucht jede Änderung eine neue Modellversion, sonst öffnet der Store nicht.
+
+## Baureihenfolge
+
+1. Kern lokal: Listen, Katalog, Hinzufügen-Raster, Abhaken, Swipe. Fertig, im Simulator geprüft.
+2. CloudKit-Sync und Freigabe pro Liste. Gebaut (zwei Stores, Teilen-Dialog des Systems, Einladung
+   annehmen), aber noch nicht mit echten iCloud-Konten geprüft: der Simulator hat keines.
+3. Siri und Widget. Gebaut. Die beiden Kurzbefehle sind im Simulator über die Kurzbefehle-App
+   gelaufen („Milch steht auf dem Einkaufszettel."), gesprochen noch nicht. Das Widget hakt ab und
+   gleicht in beide Richtungen mit der App ab (Simulator).
+4. HA-Abgleich. Gebaut. Im Simulator gegen ein nachgebautes Home Assistant auf dem Mac gelaufen
+   (verbinden, falsches Token, Liste zuordnen, Ansagen importieren, Abhaken, Löschen und Ändern in
+   beide Richtungen, trennen), aber noch nicht gegen das echte.
+
+Icons: alle 157 Katalog-Artikel haben ein Bild (11 Bögen, `design/icons/boegen.py` legt Zellen und
+Prompts fest, `schneiden.py` schneidet zu). Bogen 11 ist der Nachtrag; eine Zelle mit Katalog-ID
+`None` gilt nicht mehr, weil der Artikel dort ein neues Bild bekommen hat.
+
+## Später und nie
+
+- v2: Apple Watch, Kundenkarten (statische Karten scannen und als Barcode zeigen; der Code der
+  EDEKA-App läuft nach 60 Minuten ab und geht nicht).
+- Nie: Payback-Punkte und Coupons (keine API, Bot-Schutz, AGB), Angebote in der App (nur
+  inoffizielle, brüchige Schnittstellen), Rezepte, Preise, Einheiten, Dark Mode.
+
+## Offene Prüfpunkte
+
+- Erkennt Siri den Satz mit „Einkaufszettel" zuverlässig? Erst am Gerät prüfbar.
+- Welche HA-Absicht gewinnt bei „auf die Einkaufsliste", falls die alte Shopping-List-Integration
+  noch aktiv ist?
+- Schritt 4 gegen das echte HA: Die Aufrufe folgen der Dokumentation, der Nachbau ebenfalls. Offen
+  ist, ob HA eine leere Beschreibung als „löschen" annimmt (nicht dokumentiert).
+- Schritt 2 am Gerät: Abgleich zwischen zwei Geräten, Liste teilen und annehmen, Liste verlassen,
+  Freigabe beenden. Der erste Geräte-Build ist am 20.12.2026 gelaufen (Debug, iPhone); seitdem
+  gibt es den iCloud-Container `iCloud.de.chrisjahn.einkaufszettel` (nicht löschbar), die App-Gruppe
+  und die Bundle-ID des Widgets im Entwicklerkonto. Ab jetzt gilt die Regel zur Modellversion.
+- Vor TestFlight: das CloudKit-Schema in die Produktionsumgebung übernehmen und
+  `aps-environment` auf `production` stellen.

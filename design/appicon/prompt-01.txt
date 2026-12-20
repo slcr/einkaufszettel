@@ -1,0 +1,9 @@
+Use your image generation tool to create ONE app icon image and save it as the file `tuete-01.png` in the current directory (PNG, square, at least 1024x1024). Do not write any code and do not change any other file.
+
+The attached reference image shows the motif: the WHOLE icon is a shopping bag seen from the front. Recreate it as faithfully as possible in shape, proportions, lighting and the soft matte 3D look, with exactly these changes:
+
+1. Colour: blue instead of green. Front panel of the bag: a friendly, vivid medium blue (around #2F78EC) with the same soft diagonal gradient as the reference (a little lighter top left, a little deeper bottom right). Back panel peeking out at the top: dark navy blue (around #0B2A6F). The two round holes: dark navy. The handle stays white with soft light-grey shading.
+2. Full bleed: the dark back panel fills the entire square canvas edge to edge, right into all four corners. Do NOT draw rounded outer corners, no white or transparent margin, no border, no drop shadow outside the icon. The operating system applies its own rounded mask. The lighter front panel keeps its rounded top corners and sits in the lower part exactly as in the reference, flush with the left, right and bottom edges.
+3. Keep the handle exactly as in the reference: a white crescent hanging between the two holes like a smile, with softly rounded tips coming out of the holes, thicker in the middle.
+
+No text, no letters, no extra objects, no eyes other than the two holes, no pattern.

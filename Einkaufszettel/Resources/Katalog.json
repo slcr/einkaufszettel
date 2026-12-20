@@ -1,0 +1,1265 @@
+{
+ "categories": [
+  {
+   "id": "obst-gemuese",
+   "name": "Obst & Gemüse",
+   "symbol": "carrot"
+  },
+  {
+   "id": "brot",
+   "name": "Brot & Backwaren",
+   "symbol": "birthday.cake"
+  },
+  {
+   "id": "kuehlregal",
+   "name": "Kühlregal",
+   "symbol": "refrigerator"
+  },
+  {
+   "id": "fleisch-fisch-veggie",
+   "name": "Fleisch, Fisch & Veggie",
+   "symbol": "fish"
+  },
+  {
+   "id": "fruehstueck",
+   "name": "Frühstück & Aufstriche",
+   "symbol": "cup.and.saucer"
+  },
+  {
+   "id": "vorrat",
+   "name": "Vorrat & Konserven",
+   "symbol": "cabinet"
+  },
+  {
+   "id": "tiefkuehl",
+   "name": "Tiefkühl",
+   "symbol": "snowflake"
+  },
+  {
+   "id": "getraenke",
+   "name": "Getränke",
+   "symbol": "waterbottle"
+  },
+  {
+   "id": "suesses",
+   "name": "Süßes & Snacks",
+   "symbol": "popcorn"
+  },
+  {
+   "id": "haushalt",
+   "name": "Haushalt",
+   "symbol": "house"
+  },
+  {
+   "id": "drogerie",
+   "name": "Drogerie",
+   "symbol": "cross.case"
+  },
+  {
+   "id": "sonstiges",
+   "name": "Sonstiges",
+   "symbol": "basket"
+  }
+ ],
+ "items": [
+  {
+   "id": "milch",
+   "name": "Milch",
+   "category": "kuehlregal",
+   "aliases": [
+    "Vollmilch",
+    "Frischmilch",
+    "H-Milch"
+   ]
+  },
+  {
+   "id": "eier",
+   "name": "Eier",
+   "category": "kuehlregal",
+   "aliases": [
+    "Ei"
+   ]
+  },
+  {
+   "id": "bananen",
+   "name": "Bananen",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Banane"
+   ]
+  },
+  {
+   "id": "kaese",
+   "name": "Käse",
+   "category": "kuehlregal",
+   "aliases": [
+    "Gouda",
+    "Käsescheiben",
+    "Scheibenkäse"
+   ]
+  },
+  {
+   "id": "brot",
+   "name": "Brot",
+   "category": "brot",
+   "aliases": [
+    "Vollkornbrot",
+    "Toast"
+   ]
+  },
+  {
+   "id": "obst",
+   "name": "Obst",
+   "category": "obst-gemuese"
+  },
+  {
+   "id": "aufschnitt",
+   "name": "Aufschnitt",
+   "category": "fleisch-fisch-veggie",
+   "tile": "Auf|schnitt"
+  },
+  {
+   "id": "frischkaese",
+   "name": "Frischkäse",
+   "category": "kuehlregal",
+   "tile": "Frisch|käse"
+  },
+  {
+   "id": "aepfel",
+   "name": "Äpfel",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Apfel"
+   ]
+  },
+  {
+   "id": "aufbackbroetchen",
+   "name": "Aufbackbrötchen",
+   "category": "brot",
+   "aliases": [
+    "Brötchen"
+   ],
+   "tile": "Aufback|brötchen"
+  },
+  {
+   "id": "margarine",
+   "name": "Margarine",
+   "category": "kuehlregal"
+  },
+  {
+   "id": "toilettenpapier",
+   "name": "Toilettenpapier",
+   "category": "haushalt",
+   "aliases": [
+    "Klopapier"
+   ],
+   "tile": "Toiletten|papier"
+  },
+  {
+   "id": "paprika",
+   "name": "Paprika",
+   "category": "obst-gemuese"
+  },
+  {
+   "id": "joghurt",
+   "name": "Joghurt",
+   "category": "kuehlregal",
+   "aliases": [
+    "Naturjoghurt",
+    "Jogurt"
+   ]
+  },
+  {
+   "id": "quark",
+   "name": "Quark",
+   "category": "kuehlregal",
+   "aliases": [
+    "Speisequark"
+   ]
+  },
+  {
+   "id": "gemuese",
+   "name": "Gemüse",
+   "category": "obst-gemuese"
+  },
+  {
+   "id": "butter",
+   "name": "Butter",
+   "category": "kuehlregal"
+  },
+  {
+   "id": "taschentuecher",
+   "name": "Taschentücher",
+   "category": "haushalt",
+   "aliases": [
+    "Tempos",
+    "Tempo"
+   ],
+   "tile": "Taschen|tücher"
+  },
+  {
+   "id": "tofuhack",
+   "name": "Tofuhack",
+   "category": "fleisch-fisch-veggie",
+   "aliases": [
+    "Veggie-Hack",
+    "Veganes Hack"
+   ]
+  },
+  {
+   "id": "haferflocken",
+   "name": "Haferflocken",
+   "category": "fruehstueck",
+   "aliases": [
+    "Zarte Haferflocken"
+   ],
+   "tile": "Hafer|flocken"
+  },
+  {
+   "id": "griechischer-joghurt",
+   "name": "Griechischer Joghurt",
+   "category": "kuehlregal"
+  },
+  {
+   "id": "gurke",
+   "name": "Gurke",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Gurken",
+    "Salatgurke"
+   ]
+  },
+  {
+   "id": "marmelade",
+   "name": "Marmelade",
+   "category": "fruehstueck",
+   "aliases": [
+    "Konfitüre",
+    "Samt Marmelade",
+    "Erdbeermarmelade"
+   ]
+  },
+  {
+   "id": "kuechenrolle",
+   "name": "Küchenrolle",
+   "category": "haushalt",
+   "aliases": [
+    "Küchenpapier",
+    "Zewa"
+   ],
+   "tile": "Küchen|rolle"
+  },
+  {
+   "id": "hafermilch",
+   "name": "Hafermilch",
+   "category": "kuehlregal",
+   "aliases": [
+    "Haferdrink",
+    "Alpro",
+    "Alpro Hafer"
+   ],
+   "tile": "Hafer|milch"
+  },
+  {
+   "id": "oatly-barista",
+   "name": "Oatly Barista",
+   "category": "kuehlregal",
+   "aliases": [
+    "Oatly",
+    "Barista",
+    "Barista Hafermilch"
+   ]
+  },
+  {
+   "id": "salat",
+   "name": "Salat",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Kopfsalat",
+    "Blattsalat",
+    "Eisbergsalat",
+    "Romana"
+   ]
+  },
+  {
+   "id": "spinat",
+   "name": "Spinat",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Babyspinat",
+    "Blattspinat"
+   ]
+  },
+  {
+   "id": "erdbeeren",
+   "name": "Erdbeeren",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Erdbeere"
+   ],
+   "tile": "Erd|beeren"
+  },
+  {
+   "id": "blaubeeren",
+   "name": "Blaubeeren",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Heidelbeeren",
+    "Blaubeere"
+   ],
+   "tile": "Blau|beeren"
+  },
+  {
+   "id": "pizzateig",
+   "name": "Pizzateig",
+   "category": "kuehlregal",
+   "aliases": [
+    "Fertiger Pizzateig",
+    "Frischer Pizzateig"
+   ],
+   "tile": "Pizza|teig"
+  },
+  {
+   "id": "burgerpatties",
+   "name": "Burgerpatties",
+   "category": "fleisch-fisch-veggie",
+   "aliases": [
+    "Burger Patties",
+    "Patties",
+    "Burger",
+    "Veggie-Burger"
+   ],
+   "tile": "Burger|patties"
+  },
+  {
+   "id": "burgerbroetchen",
+   "name": "Burgerbrötchen",
+   "category": "brot",
+   "aliases": [
+    "Burger Buns",
+    "Buns",
+    "Hamburgerbrötchen"
+   ],
+   "tile": "Burger|brötchen"
+  },
+  {
+   "id": "tk-erdbeeren",
+   "name": "TK-Erdbeeren",
+   "category": "tiefkuehl",
+   "aliases": [
+    "Tiefkühl-Erdbeeren",
+    "Erdbeeren TK",
+    "Gefrorene Erdbeeren"
+   ],
+   "tile": "TK-|Erdbeeren"
+  },
+  {
+   "id": "tk-blaubeeren",
+   "name": "TK-Blaubeeren",
+   "category": "tiefkuehl",
+   "aliases": [
+    "Tiefkühl-Blaubeeren",
+    "TK-Heidelbeeren",
+    "Blaubeeren TK",
+    "Gefrorene Blaubeeren"
+   ],
+   "tile": "TK-|Blaubeeren"
+  },
+  {
+   "id": "brotdosen-snacks",
+   "name": "Brotdosen-Snacks",
+   "category": "suesses",
+   "aliases": [
+    "Snacks für die Brotdose",
+    "Schulsnacks",
+    "Pausensnacks",
+    "Brotdose"
+   ],
+   "tile": "Brotdosen-|Snacks"
+  },
+  {
+   "id": "kartoffeln",
+   "name": "Kartoffeln",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Kartoffel"
+   ],
+   "tile": "Kar|toffeln"
+  },
+  {
+   "id": "koerniger-frischkaese",
+   "name": "Körniger Frischkäse",
+   "category": "kuehlregal",
+   "aliases": [
+    "Hüttenkäse"
+   ],
+   "tile": "Körniger Frisch|käse"
+  },
+  {
+   "id": "saft",
+   "name": "Saft",
+   "category": "getraenke"
+  },
+  {
+   "id": "traubensaft",
+   "name": "Traubensaft",
+   "category": "getraenke",
+   "tile": "Trauben|saft"
+  },
+  {
+   "id": "brokkoli",
+   "name": "Brokkoli",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Broccoli"
+   ]
+  },
+  {
+   "id": "feuchttuecher",
+   "name": "Feuchttücher",
+   "category": "drogerie",
+   "tile": "Feucht|tücher"
+  },
+  {
+   "id": "nudeln",
+   "name": "Nudeln",
+   "category": "vorrat",
+   "aliases": [
+    "Pasta",
+    "Spaghetti"
+   ]
+  },
+  {
+   "id": "kaugummis",
+   "name": "Kaugummis",
+   "category": "suesses",
+   "aliases": [
+    "Kaugummi"
+   ],
+   "tile": "Kau|gummis"
+  },
+  {
+   "id": "avocado",
+   "name": "Avocado",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Avocados"
+   ]
+  },
+  {
+   "id": "eis",
+   "name": "Eis",
+   "category": "tiefkuehl",
+   "aliases": [
+    "Eiscreme"
+   ]
+  },
+  {
+   "id": "moehren",
+   "name": "Möhren",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Karotten",
+    "Möhre",
+    "Karotte"
+   ]
+  },
+  {
+   "id": "tomaten",
+   "name": "Tomaten",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Tomate"
+   ]
+  },
+  {
+   "id": "wc-reiniger",
+   "name": "WC-Reiniger",
+   "category": "haushalt",
+   "aliases": [
+    "WC Reiniger",
+    "Kloreiniger"
+   ],
+   "tile": "WC-|Reiniger"
+  },
+  {
+   "id": "nachtisch",
+   "name": "Nachtisch",
+   "category": "kuehlregal",
+   "aliases": [
+    "Dessert",
+    "Pudding"
+   ]
+  },
+  {
+   "id": "mehl",
+   "name": "Mehl",
+   "category": "vorrat",
+   "aliases": [
+    "Weizenmehl"
+   ]
+  },
+  {
+   "id": "honig",
+   "name": "Honig",
+   "category": "fruehstueck"
+  },
+  {
+   "id": "champignons",
+   "name": "Champignons",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Champignon",
+    "Pilze"
+   ],
+   "tile": "Champi|gnons"
+  },
+  {
+   "id": "zucker",
+   "name": "Zucker",
+   "category": "vorrat"
+  },
+  {
+   "id": "mayonnaise",
+   "name": "Mayonnaise",
+   "category": "vorrat",
+   "aliases": [
+    "Mayo"
+   ],
+   "tile": "Mayon|naise"
+  },
+  {
+   "id": "nutella",
+   "name": "Nutella",
+   "category": "fruehstueck",
+   "aliases": [
+    "Schokoaufstrich",
+    "Schokocreme"
+   ]
+  },
+  {
+   "id": "wattepads",
+   "name": "Wattepads",
+   "category": "drogerie",
+   "tile": "Watte|pads"
+  },
+  {
+   "id": "muellsaecke",
+   "name": "Müllsäcke 60 l",
+   "category": "haushalt",
+   "aliases": [
+    "Müllsäcke"
+   ]
+  },
+  {
+   "id": "muesli",
+   "name": "Müsli",
+   "category": "fruehstueck",
+   "aliases": [
+    "Knuspermüsli"
+   ]
+  },
+  {
+   "id": "zucchini",
+   "name": "Zucchini",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Zuccini"
+   ]
+  },
+  {
+   "id": "passierte-tomaten",
+   "name": "Passierte Tomaten",
+   "category": "vorrat",
+   "aliases": [
+    "Tomatensauce",
+    "Tomatensoße",
+    "Passata",
+    "Dosentomaten",
+    "Gehackte Tomaten",
+    "Mutti"
+   ]
+  },
+  {
+   "id": "zitronen",
+   "name": "Zitronen",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Zitrone"
+   ]
+  },
+  {
+   "id": "spuelmaschinentabs",
+   "name": "Spülmaschinentabs",
+   "category": "haushalt",
+   "aliases": [
+    "Tabs",
+    "Geschirrspültabs"
+   ],
+   "tile": "Spül|maschinen|tabs"
+  },
+  {
+   "id": "sahne",
+   "name": "Sahne",
+   "category": "kuehlregal",
+   "aliases": [
+    "Schlagsahne"
+   ]
+  },
+  {
+   "id": "salz",
+   "name": "Salz",
+   "category": "vorrat"
+  },
+  {
+   "id": "knoblauch",
+   "name": "Knoblauch",
+   "category": "obst-gemuese",
+   "tile": "Knob|lauch"
+  },
+  {
+   "id": "schmand",
+   "name": "Schmand",
+   "category": "kuehlregal"
+  },
+  {
+   "id": "zwiebeln",
+   "name": "Zwiebeln",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Zwiebel",
+    "Rote Zwiebeln"
+   ]
+  },
+  {
+   "id": "spueli",
+   "name": "Spüli",
+   "category": "haushalt",
+   "aliases": [
+    "Spülmittel"
+   ]
+  },
+  {
+   "id": "wurst",
+   "name": "Wurst",
+   "category": "fleisch-fisch-veggie"
+  },
+  {
+   "id": "frischhaltefolie",
+   "name": "Frischhaltefolie",
+   "category": "haushalt",
+   "tile": "Frisch|halte|folie"
+  },
+  {
+   "id": "getraenke",
+   "name": "Getränke",
+   "category": "getraenke"
+  },
+  {
+   "id": "schmelzflocken",
+   "name": "Schmelzflocken",
+   "category": "fruehstueck",
+   "tile": "Schmelz|flocken"
+  },
+  {
+   "id": "waschpulver",
+   "name": "Waschpulver",
+   "category": "haushalt",
+   "aliases": [
+    "Waschmittel"
+   ],
+   "tile": "Wasch|pulver"
+  },
+  {
+   "id": "magerquark",
+   "name": "Magerquark",
+   "category": "kuehlregal",
+   "tile": "Mager|quark"
+  },
+  {
+   "id": "ketchup",
+   "name": "Ketchup",
+   "category": "vorrat"
+  },
+  {
+   "id": "backpapier",
+   "name": "Backpapier",
+   "category": "haushalt",
+   "tile": "Back|papier"
+  },
+  {
+   "id": "hygienespueler",
+   "name": "Hygienespüler",
+   "category": "haushalt",
+   "tile": "Hygiene|spüler"
+  },
+  {
+   "id": "tofu",
+   "name": "Tofu",
+   "category": "fleisch-fisch-veggie"
+  },
+  {
+   "id": "pizza",
+   "name": "Pizza",
+   "category": "tiefkuehl",
+   "aliases": [
+    "TK Pizza",
+    "Tiefkühlpizza"
+   ]
+  },
+  {
+   "id": "senf",
+   "name": "Senf",
+   "category": "vorrat",
+   "aliases": [
+    "Dijonsenf"
+   ]
+  },
+  {
+   "id": "vanillezucker",
+   "name": "Vanillezucker",
+   "category": "vorrat",
+   "aliases": [
+    "Vanille Zucker"
+   ],
+   "tile": "Vanille|zucker"
+  },
+  {
+   "id": "filtertueten",
+   "name": "Filtertüten",
+   "category": "haushalt",
+   "aliases": [
+    "Kaffeefilter"
+   ],
+   "tile": "Filter|tüten"
+  },
+  {
+   "id": "blumenkohl",
+   "name": "Blumenkohl",
+   "category": "obst-gemuese",
+   "tile": "Blumen|kohl"
+  },
+  {
+   "id": "radler",
+   "name": "Radler",
+   "category": "getraenke"
+  },
+  {
+   "id": "buttermilch",
+   "name": "Buttermilch",
+   "category": "kuehlregal",
+   "tile": "Butter|milch"
+  },
+  {
+   "id": "puderzucker",
+   "name": "Puderzucker",
+   "category": "vorrat",
+   "tile": "Puder|zucker"
+  },
+  {
+   "id": "suesskartoffel",
+   "name": "Süßkartoffel",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Süsskartoffel",
+    "Süßkartoffeln"
+   ],
+   "tile": "Süß|kartoffel"
+  },
+  {
+   "id": "olivenoel",
+   "name": "Olivenöl",
+   "category": "vorrat"
+  },
+  {
+   "id": "hefe",
+   "name": "Hefe",
+   "category": "kuehlregal",
+   "aliases": [
+    "Hefewürfel",
+    "Frische Hefe"
+   ]
+  },
+  {
+   "id": "pflaster",
+   "name": "Pflaster",
+   "category": "drogerie"
+  },
+  {
+   "id": "skyr",
+   "name": "Skyr",
+   "category": "kuehlregal"
+  },
+  {
+   "id": "couscous",
+   "name": "Couscous",
+   "category": "vorrat"
+  },
+  {
+   "id": "melatoninspray",
+   "name": "Melatoninspray",
+   "category": "drogerie",
+   "tile": "Melatonin|spray"
+  },
+  {
+   "id": "kirschtomaten",
+   "name": "Kirschtomaten",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Cherrytomaten",
+    "Cocktailtomaten"
+   ],
+   "tile": "Kirsch|tomaten"
+  },
+  {
+   "id": "feta",
+   "name": "Feta",
+   "category": "kuehlregal",
+   "aliases": [
+    "Fetakäse",
+    "Hirtenkäse"
+   ]
+  },
+  {
+   "id": "kaki",
+   "name": "Kaki",
+   "category": "obst-gemuese"
+  },
+  {
+   "id": "gelbe-saecke",
+   "name": "Gelbe Säcke",
+   "category": "haushalt",
+   "aliases": [
+    "Gelber Sack"
+   ]
+  },
+  {
+   "id": "katzenstreu",
+   "name": "Katzenstreu",
+   "category": "haushalt",
+   "tile": "Katzen|streu"
+  },
+  {
+   "id": "zahnpasta",
+   "name": "Zahnpasta",
+   "category": "drogerie",
+   "aliases": [
+    "Zahncreme"
+   ],
+   "tile": "Zahn|pasta"
+  },
+  {
+   "id": "crunchy-nut",
+   "name": "Crunchy Nut",
+   "category": "fruehstueck"
+  },
+  {
+   "id": "mozzarella",
+   "name": "Mozzarella",
+   "category": "kuehlregal"
+  },
+  {
+   "id": "feuchtes-toilettenpapier",
+   "name": "Feuchtes Toilettenpapier",
+   "category": "drogerie",
+   "tile": "Feuchtes Toiletten|papier"
+  },
+  {
+   "id": "mandelmus",
+   "name": "Mandel-/Cashewmus",
+   "category": "fruehstueck",
+   "aliases": [
+    "Mandelmus",
+    "Cashewmus"
+   ],
+   "tile": "Mandel-/|Cashew|mus"
+  },
+  {
+   "id": "kraeuterquark",
+   "name": "Kräuterquark",
+   "category": "kuehlregal",
+   "tile": "Kräuter|quark"
+  },
+  {
+   "id": "rote-beete",
+   "name": "Rote Beete",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Rote Bete"
+   ]
+  },
+  {
+   "id": "babybel",
+   "name": "Babybel",
+   "category": "kuehlregal"
+  },
+  {
+   "id": "lachs",
+   "name": "Lachs",
+   "category": "fleisch-fisch-veggie",
+   "aliases": [
+    "Lachsfilet",
+    "Räucherlachs"
+   ]
+  },
+  {
+   "id": "corn-flakes",
+   "name": "Corn Flakes",
+   "category": "fruehstueck",
+   "aliases": [
+    "Cornflakes"
+   ]
+  },
+  {
+   "id": "mais",
+   "name": "Mais",
+   "category": "vorrat"
+  },
+  {
+   "id": "snacks",
+   "name": "Snacks",
+   "category": "suesses"
+  },
+  {
+   "id": "kiwi",
+   "name": "Kiwi",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Kiwis"
+   ]
+  },
+  {
+   "id": "gemuesebruehe",
+   "name": "Gemüsebrühe",
+   "category": "vorrat",
+   "aliases": [
+    "Brühe"
+   ],
+   "tile": "Gemüse|brühe"
+  },
+  {
+   "id": "apfelmark",
+   "name": "Apfelmark",
+   "category": "fruehstueck",
+   "aliases": [
+    "Apfelmus"
+   ],
+   "tile": "Apfel|mark"
+  },
+  {
+   "id": "chips",
+   "name": "Chips",
+   "category": "suesses"
+  },
+  {
+   "id": "gesichtswasser",
+   "name": "Gesichtswasser",
+   "category": "drogerie",
+   "aliases": [
+    "Lavera Gesichtswasser"
+   ],
+   "tile": "Gesichts|wasser"
+  },
+  {
+   "id": "kohlrabi",
+   "name": "Kohlrabi",
+   "category": "obst-gemuese"
+  },
+  {
+   "id": "kakao",
+   "name": "Kakao",
+   "category": "fruehstueck"
+  },
+  {
+   "id": "schalotten",
+   "name": "Schalotten",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Schalotte"
+   ]
+  },
+  {
+   "id": "mandarinen",
+   "name": "Mandarinen",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Mandarine",
+    "Clementinen"
+   ],
+   "tile": "Manda|rinen"
+  },
+  {
+   "id": "baguette",
+   "name": "Baguette",
+   "category": "brot"
+  },
+  {
+   "id": "kichererbsen",
+   "name": "Kichererbsen",
+   "category": "vorrat",
+   "tile": "Kicher|erbsen"
+  },
+  {
+   "id": "tee",
+   "name": "Tee",
+   "category": "vorrat",
+   "aliases": [
+    "Teebeutel"
+   ]
+  },
+  {
+   "id": "sonnenblumenoel",
+   "name": "Sonnenblumenöl",
+   "category": "vorrat",
+   "aliases": [
+    "Öl"
+   ],
+   "tile": "Sonnen|blumen|öl"
+  },
+  {
+   "id": "ovomaltine",
+   "name": "Ovomaltine-Aufstrich",
+   "category": "fruehstueck",
+   "aliases": [
+    "Ovomaltine",
+    "Ovomaltine Brotaufstrich"
+   ],
+   "tile": "Ovomaltine-|Aufstrich"
+  },
+  {
+   "id": "kindermuesli",
+   "name": "Kindermüsli",
+   "category": "fruehstueck",
+   "tile": "Kinder|müsli"
+  },
+  {
+   "id": "wuerstchen",
+   "name": "Würstchen",
+   "category": "fleisch-fisch-veggie",
+   "aliases": [
+    "Veggie-Würstchen",
+    "Vegetarische Würstchen"
+   ]
+  },
+  {
+   "id": "granatapfel",
+   "name": "Granatapfel",
+   "category": "obst-gemuese",
+   "tile": "Granat|apfel"
+  },
+  {
+   "id": "ananas",
+   "name": "Ananas",
+   "category": "obst-gemuese"
+  },
+  {
+   "id": "handseife",
+   "name": "Handseife",
+   "category": "drogerie",
+   "aliases": [
+    "Seife"
+   ],
+   "tile": "Hand|seife"
+  },
+  {
+   "id": "kaiser-natron",
+   "name": "Kaiser Natron",
+   "category": "vorrat",
+   "aliases": [
+    "Natron"
+   ]
+  },
+  {
+   "id": "granola",
+   "name": "Granola",
+   "category": "fruehstueck"
+  },
+  {
+   "id": "tafelessig",
+   "name": "Tafelessig",
+   "category": "vorrat",
+   "aliases": [
+    "Essig"
+   ],
+   "tile": "Tafel|essig"
+  },
+  {
+   "id": "petersilie",
+   "name": "Petersilie",
+   "category": "obst-gemuese",
+   "tile": "Peter|silie"
+  },
+  {
+   "id": "waschsoda",
+   "name": "Waschsoda",
+   "category": "haushalt",
+   "aliases": [
+    "Soda"
+   ],
+   "tile": "Wasch|soda"
+  },
+  {
+   "id": "muellbeutel",
+   "name": "Müllbeutel",
+   "category": "haushalt",
+   "aliases": [
+    "Mülltüten",
+    "Kleine Mülltüten"
+   ],
+   "tile": "Müll|beutel"
+  },
+  {
+   "id": "kekse",
+   "name": "Kekse",
+   "category": "suesses",
+   "aliases": [
+    "Keks",
+    "Butterkekse",
+    "Cookies",
+    "Plätzchen"
+   ]
+  },
+  {
+   "id": "gurkenhappen",
+   "name": "Gurkenhappen",
+   "category": "vorrat",
+   "aliases": [
+    "Schlesische Gurkenhappen",
+    "Gewürzgurken"
+   ],
+   "tile": "Gurken|happen"
+  },
+  {
+   "id": "zahnstocher",
+   "name": "Zahnstocher",
+   "category": "haushalt",
+   "tile": "Zahn|stocher"
+  },
+  {
+   "id": "remoulade",
+   "name": "Remoulade",
+   "category": "vorrat"
+  },
+  {
+   "id": "kartoffelpueree",
+   "name": "Kartoffelpüree",
+   "category": "vorrat",
+   "aliases": [
+    "Kartoffelbrei"
+   ],
+   "tile": "Kartoffel|püree"
+  },
+  {
+   "id": "weintrauben",
+   "name": "Weintrauben",
+   "category": "obst-gemuese",
+   "aliases": [
+    "Trauben"
+   ],
+   "tile": "Wein|trauben"
+  },
+  {
+   "id": "gnocchi",
+   "name": "Gnocchi",
+   "category": "kuehlregal"
+  },
+  {
+   "id": "zwieback",
+   "name": "Zwieback",
+   "category": "brot"
+  },
+  {
+   "id": "zitronensaeure",
+   "name": "Zitronensäure",
+   "category": "haushalt",
+   "tile": "Zitronen|säure"
+  },
+  {
+   "id": "babyglaeschen",
+   "name": "Babygläschen",
+   "category": "drogerie",
+   "aliases": [
+    "Gläschen",
+    "Babybrei"
+   ],
+   "tile": "Baby|gläschen"
+  },
+  {
+   "id": "lollis",
+   "name": "Lollis",
+   "category": "suesses",
+   "aliases": [
+    "Lolli",
+    "Lutscher",
+    "nimm2"
+   ]
+  },
+  {
+   "id": "essigessenz",
+   "name": "Essigessenz",
+   "category": "vorrat",
+   "tile": "Essig|essenz"
+  },
+  {
+   "id": "rucola",
+   "name": "Rucola",
+   "category": "obst-gemuese"
+  },
+  {
+   "id": "klarspueler",
+   "name": "Klarspüler",
+   "category": "haushalt",
+   "tile": "Klar|spüler"
+  },
+  {
+   "id": "ahornsirup",
+   "name": "Ahornsirup",
+   "category": "fruehstueck",
+   "aliases": [
+    "Ahorn Sirup"
+   ],
+   "tile": "Ahorn|sirup"
+  },
+  {
+   "id": "zitronensaft",
+   "name": "Zitronensaft",
+   "category": "vorrat",
+   "tile": "Zitronen|saft"
+  },
+  {
+   "id": "spitzpaprika",
+   "name": "Spitzpaprika",
+   "category": "obst-gemuese",
+   "tile": "Spitz|paprika"
+  },
+  {
+   "id": "reis",
+   "name": "Reis",
+   "category": "vorrat",
+   "aliases": [
+    "Basmati",
+    "Risottoreis"
+   ]
+  },
+  {
+   "id": "ohropax",
+   "name": "Ohropax",
+   "category": "drogerie",
+   "aliases": [
+    "Ohrstöpsel"
+   ]
+  },
+  {
+   "id": "katzenfutter",
+   "name": "Katzenfutter",
+   "category": "haushalt",
+   "tile": "Katzen|futter"
+  },
+  {
+   "id": "colorwaschmittel",
+   "name": "Colorwaschmittel",
+   "category": "haushalt",
+   "tile": "Color|wasch|mittel"
+  }
+ ]
+}

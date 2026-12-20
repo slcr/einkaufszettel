@@ -1,0 +1,28 @@
+Use your image generation tool to create ONE image, a sticker sheet of 16 grocery icons, and save it as the file `bogen-06-vorrat.png` in the current directory (PNG with a real transparent background, square, as large as the tool allows). Do not write any code and do not change any other file.
+
+The attached image is an earlier sheet of the same icon set. Match it exactly in rendering style, lighting, camera angle, level of detail and the size of the objects in their cells. Do not repeat its items.
+
+Style: photo-realistic product pictures like the item images in a premium grocery delivery app. Clean studio product photography, soft even light from the top left, natural true colours, crisp edges. Slightly simplified so every icon still reads at 40 px: packaging has a realistic shape and a clear main label, small print (ingredient lists, barcodes, nutrition tables, seals) is left out.
+Text on packs: only the words given in quotes below, spelled exactly like that (they are German). Never invent other text. Where a real brand is named, use its real packaging design as closely as you can.
+Store-brand items marked [bio] use the same design as the "bio" packs on the attached sheet: light green pack, round dark green "bio" leaf logo, dark green serif product name.
+Camera: every icon is ONE single object (or one tight group where stated), all seen from the same three-quarter view, slightly from above and slightly from the left. Products stand upright where the real product stands.
+No shadow, no reflection, no ground plane, no background plate, no outline, no sticker border, no glow.
+Layout: a clean grid of 4 columns and 4 rows. Every icon is centred in its cell and fills about 80 % of it, with clear transparent space around it so each one can be cut out separately. All icons have roughly the same visual size, nothing overlaps, nothing touches the cell borders. Transparent background, no grid lines, no labels, no numbers.
+
+Icons in reading order, row by row, left to right:
+1. pasta: a 500 g clear bag of spaghetti with a blue label, "Spaghetti"
+2. flour: a 1 kg paper bag, white with golden wheat ears, "Weizenmehl"
+3. sugar: a 1 kg paper bag, white and blue, "Zucker"
+4. mayonnaise: a white squeeze bottle with a blue and yellow label, "Mayonnaise"
+5. tomato sauce: a tall glass jar of red passata with tomatoes on the label, "Passata"
+6. salt: a blue and white cardboard box of table salt, "Salz"
+7. ketchup: a red squeeze bottle, "Tomaten Ketchup"
+8. mustard: a yellow tube of mustard, "Senf mittelscharf"
+9. vanilla sugar: a fan of three small paper sachets with a vanilla flower, "Vanillezucker"
+10. icing sugar: a 250 g box, white and light blue, "Puderzucker"
+11. olive oil: a dark green glass bottle with olives on the label, "Olivenöl"
+12. couscous: a box with a clear window showing the fine grains, "Couscous"
+13. sweet corn: a tin with a yellow and green label and corn pictured, "Mais"
+14. vegetable stock: a glass jar of stock powder with a green lid and vegetables on the label, "Gemüsebrühe"
+15. chickpeas: a tin with chickpeas pictured on the label, "Kichererbsen"
+16. tea: a box of tea bags with a cup of tea pictured, "Tee"

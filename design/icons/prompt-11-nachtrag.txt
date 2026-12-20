@@ -1,0 +1,28 @@
+Use your image generation tool to create ONE image, a sticker sheet of 16 grocery icons, and save it as the file `bogen-11-nachtrag.png` in the current directory (PNG with a real transparent background, square, as large as the tool allows). Do not write any code and do not change any other file.
+
+The attached image is an earlier sheet of the same icon set. Match it exactly in rendering style, lighting, camera angle, level of detail and the size of the objects in their cells. Do not repeat its items.
+
+Style: photo-realistic product pictures like the item images in a premium grocery delivery app. Clean studio product photography, soft even light from the top left, natural true colours, crisp edges. Slightly simplified so every icon still reads at 40 px: packaging has a realistic shape and a clear main label, small print (ingredient lists, barcodes, nutrition tables, seals) is left out.
+Text on packs: only the words given in quotes below, spelled exactly like that (they are German). Never invent other text. Where a real brand is named, use its real packaging design as closely as you can.
+Store-brand items marked [bio] use the same design as the "bio" packs on the attached sheet: light green pack, round dark green "bio" leaf logo, dark green serif product name.
+Camera: every icon is ONE single object (or one tight group where stated), all seen from the same three-quarter view, slightly from above and slightly from the left. Products stand upright where the real product stands.
+No shadow, no reflection, no ground plane, no background plate, no outline, no sticker border, no glow.
+Layout: a clean grid of 4 columns and 4 rows. Every icon is centred in its cell and fills about 80 % of it, with clear transparent space around it so each one can be cut out separately. All icons have roughly the same visual size, nothing overlaps, nothing touches the cell borders. Transparent background, no grid lines, no labels, no numbers.
+
+Icons in reading order, row by row, left to right:
+1. oat drink: a 1-litre Alpro carton with a screw cap, the real Alpro oat drink design in light blue and white with oat ears, "alpro", "Hafer", "Ohne Zucker"
+2. barista oat drink: a 1-litre Oatly carton with a screw cap, the real grey Oatly Barista Edition design with big hand-drawn letters, "OATLY!", "Hafer", "Barista Edition"
+3. margarine: a golden-yellow Becel tub with rounded corners and a lid, the real Becel Gold design, "Becel", "Gold"
+4. canned tomatoes: a 400 g tin can of Mutti finely chopped tomatoes, the real red and white Mutti label with the oval Mutti logo and a ripe tomato, "Mutti", "Polpa"
+5. biscuits: a tight group of four different biscuits without a pack: a chocolate chip cookie, a rectangular butter biscuit, a round sandwich biscuit with cream filling and a biscuit half coated in chocolate
+6. salmon: one raw salmon fillet, bright orange with fine white lines, skin side down
+7. lettuce: one whole head of fresh green butterhead lettuce
+8. spinach: a loose heap of fresh baby spinach leaves
+9. strawberries: a tight group of five ripe red strawberries with green tops
+10. blueberries: a small open cardboard punnet filled with blueberries
+11. fresh pizza dough: a long flat chilled pack with a roll of ready-rolled dough on baking paper visible through a window, "Pizzateig" [bio]
+12. burger patties: two round grilled burger patties with dark grill marks, one leaning on the other
+13. burger buns: two golden round burger buns with sesame seeds, one cut open into its two halves
+14. frozen strawberries: an icy light blue stand-up freezer bag with frosted strawberries and ice crystals pictured, two frosted strawberries in front, "Erdbeeren", the small round green "bio" leaf logo
+15. frozen blueberries: an icy light blue stand-up freezer bag with frosted blueberries and ice crystals pictured, a few frosted blueberries in front, "Blaubeeren", the small round green "bio" leaf logo
+16. lunch box snacks: an open pastel green Mepal bento lunch box with rounded corners and inner compartments, filled with small snacks: mini crackers, grapes, cheese cubes and cucumber slices

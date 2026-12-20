@@ -1,0 +1,28 @@
+Use your image generation tool to create ONE image, a sticker sheet of 16 grocery icons, and save it as the file `bogen-02-gemuese.png` in the current directory (PNG with a real transparent background, square, as large as the tool allows). Do not write any code and do not change any other file.
+
+The attached image is an earlier sheet of the same icon set. Match it exactly in rendering style, lighting, camera angle, level of detail and the size of the objects in their cells. Do not repeat its items.
+
+Style: photo-realistic product pictures like the item images in a premium grocery delivery app. Clean studio product photography, soft even light from the top left, natural true colours, crisp edges. Slightly simplified so every icon still reads at 40 px: packaging has a realistic shape and a clear main label, small print (ingredient lists, barcodes, nutrition tables, seals) is left out.
+Text on packs: only the words given in quotes below, spelled exactly like that (they are German). Never invent other text. Where a real brand is named, use its real packaging design as closely as you can.
+Store-brand items marked [bio] use the same design as the "bio" packs on the attached sheet: light green pack, round dark green "bio" leaf logo, dark green serif product name.
+Camera: every icon is ONE single object (or one tight group where stated), all seen from the same three-quarter view, slightly from above and slightly from the left. Products stand upright where the real product stands.
+No shadow, no reflection, no ground plane, no background plate, no outline, no sticker border, no glow.
+Layout: a clean grid of 4 columns and 4 rows. Every icon is centred in its cell and fills about 80 % of it, with clear transparent space around it so each one can be cut out separately. All icons have roughly the same visual size, nothing overlaps, nothing touches the cell borders. Transparent background, no grid lines, no labels, no numbers.
+
+Icons in reading order, row by row, left to right:
+1. cucumber: one long dark green cucumber
+2. potatoes: a small pile of five yellow-skinned potatoes
+3. broccoli: one whole head of broccoli
+4. avocado: one whole dark green avocado and one half with the stone
+5. carrots: a bunch of three orange carrots with green tops
+6. tomatoes: three red tomatoes on the vine
+7. mushrooms: a small group of white button mushrooms
+8. zucchini: one green zucchini
+9. lemons: one whole lemon and one half
+10. garlic: one garlic bulb and two cloves
+11. onions: two brown onions
+12. cauliflower: one cauliflower with its green leaves
+13. sweet potato: one orange-skinned sweet potato
+14. cherry tomatoes: one vine with many small cherry tomatoes
+15. persimmon: one orange persimmon with its green calyx
+16. beetroot: two beetroots, one cut in half showing the deep red inside

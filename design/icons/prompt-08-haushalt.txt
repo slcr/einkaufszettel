@@ -1,0 +1,28 @@
+Use your image generation tool to create ONE image, a sticker sheet of 16 grocery icons, and save it as the file `bogen-08-haushalt.png` in the current directory (PNG with a real transparent background, square, as large as the tool allows). Do not write any code and do not change any other file.
+
+The attached image is an earlier sheet of the same icon set. Match it exactly in rendering style, lighting, camera angle, level of detail and the size of the objects in their cells. Do not repeat its items.
+
+Style: photo-realistic product pictures like the item images in a premium grocery delivery app. Clean studio product photography, soft even light from the top left, natural true colours, crisp edges. Slightly simplified so every icon still reads at 40 px: packaging has a realistic shape and a clear main label, small print (ingredient lists, barcodes, nutrition tables, seals) is left out.
+Text on packs: only the words given in quotes below, spelled exactly like that (they are German). Never invent other text. Where a real brand is named, use its real packaging design as closely as you can.
+Store-brand items marked [bio] use the same design as the "bio" packs on the attached sheet: light green pack, round dark green "bio" leaf logo, dark green serif product name.
+Camera: every icon is ONE single object (or one tight group where stated), all seen from the same three-quarter view, slightly from above and slightly from the left. Products stand upright where the real product stands.
+No shadow, no reflection, no ground plane, no background plate, no outline, no sticker border, no glow.
+Layout: a clean grid of 4 columns and 4 rows. Every icon is centred in its cell and fills about 80 % of it, with clear transparent space around it so each one can be cut out separately. All icons have roughly the same visual size, nothing overlaps, nothing touches the cell borders. Transparent background, no grid lines, no labels, no numbers.
+
+Icons in reading order, row by row, left to right:
+1. tissues: the blue multi-pack of "Tempo" pocket tissues
+2. kitchen roll: a clear pack with two white kitchen paper rolls, "Zewa"
+3. toilet cleaner: a blue bottle with an angled neck, "WC Reiniger"
+4. bin bags: a roll of dark grey bin bags with a paper band, "60 L"
+5. dishwasher tabs: a blue stand-up pouch with a tab pictured, "Spülmaschinen Tabs"
+6. washing-up liquid: a clear bottle of green washing-up liquid with a push cap, "Spülmittel"
+7. cling film: a long box with the roll of clear film partly pulled out, "Frischhaltefolie"
+8. washing powder: a box of washing powder, white with blue and red, "Waschpulver"
+9. baking paper: a long box with a roll of brown baking paper partly pulled out, "Backpapier"
+10. laundry sanitiser: a white bottle with a blue cap, "Hygienespüler"
+11. coffee filters: a pack of brown paper coffee filters, "Filtertüten"
+12. a roll of translucent yellow recycling sacks
+13. cat litter: a large bag with a cat's face pictured, "Katzenstreu"
+14. washing soda: a blue and white paper bag, "Wasch Soda"
+15. small bin liners: a small roll of white bin liners with a red drawstring, "20 L"
+16. toothpicks: a small round clear container full of wooden toothpicks

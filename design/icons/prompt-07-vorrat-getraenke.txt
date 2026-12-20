@@ -1,0 +1,28 @@
+Use your image generation tool to create ONE image, a sticker sheet of 16 grocery icons, and save it as the file `bogen-07-vorrat-getraenke.png` in the current directory (PNG with a real transparent background, square, as large as the tool allows). Do not write any code and do not change any other file.
+
+The attached image is an earlier sheet of the same icon set. Match it exactly in rendering style, lighting, camera angle, level of detail and the size of the objects in their cells. Do not repeat its items.
+
+Style: photo-realistic product pictures like the item images in a premium grocery delivery app. Clean studio product photography, soft even light from the top left, natural true colours, crisp edges. Slightly simplified so every icon still reads at 40 px: packaging has a realistic shape and a clear main label, small print (ingredient lists, barcodes, nutrition tables, seals) is left out.
+Text on packs: only the words given in quotes below, spelled exactly like that (they are German). Never invent other text. Where a real brand is named, use its real packaging design as closely as you can.
+Store-brand items marked [bio] use the same design as the "bio" packs on the attached sheet: light green pack, round dark green "bio" leaf logo, dark green serif product name.
+Camera: every icon is ONE single object (or one tight group where stated), all seen from the same three-quarter view, slightly from above and slightly from the left. Products stand upright where the real product stands.
+No shadow, no reflection, no ground plane, no background plate, no outline, no sticker border, no glow.
+Layout: a clean grid of 4 columns and 4 rows. Every icon is centred in its cell and fills about 80 % of it, with clear transparent space around it so each one can be cut out separately. All icons have roughly the same visual size, nothing overlaps, nothing touches the cell borders. Transparent background, no grid lines, no labels, no numbers.
+
+Icons in reading order, row by row, left to right:
+1. sunflower oil: a clear plastic bottle of golden oil, yellow label with a sunflower, "Sonnenblumenöl"
+2. the small green pack "Kaiser Natron" (baking soda)
+3. vinegar: a clear bottle of table vinegar with a white label, "Tafelessig"
+4. pickles: a glass jar of sliced pickled gherkins with a green lid, "Gurkenhappen"
+5. remoulade: a glass jar of pale remoulade with herbs, green label, "Remoulade"
+6. mashed potato: a yellow box with a bowl of mashed potato pictured, "Kartoffelpüree"
+7. vinegar essence: a small clear bottle with a yellow and red label, "Essig Essenz"
+8. lemon juice: a small yellow squeeze bottle shaped like a lemon with a green cap
+9. rice: a box with a clear window showing long white grains, "Basmati Reis"
+10. vegetarian salami: the green flat pack "Rügenwalder Mühle Vegane Mühlen Salami" with the red windmill logo and dark red salami slices pictured
+11. salmon: a flat dark pack of smoked salmon slices with a clear window, "Räucherlachs"
+12. vegetarian sausages: the green horizontal pack "Rügenwalder Mühle Vegane Mühlen Würstchen" with the red windmill logo and small sausages pictured
+13. drinks: a blue drinks crate filled with glass bottles of mineral water
+14. shandy: a brown glass beer bottle with a yellow and green label and a lemon, "Radler"
+15. crisps: a red bag of paprika potato crisps, "Chips Paprika"
+16. biscuits: a yellow pack of rectangular butter biscuits with scalloped edges, two biscuits in front, "Butterkeks"
