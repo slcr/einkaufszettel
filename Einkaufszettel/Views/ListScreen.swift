@@ -125,7 +125,7 @@ struct ListScreen: View {
                             actions.toggleDone(item)
                             checkCount += 1
                         }
-                        .listRowInsets(.vertical, 6)
+                        .listRowInsets(.vertical, 9)
                         .swipeActions(edge: .trailing) {
                             Button("Löschen", systemImage: "trash", role: .destructive) { actions.delete(item) }
                         }
