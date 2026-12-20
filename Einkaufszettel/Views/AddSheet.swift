@@ -1,10 +1,10 @@
 import CoreData
 import SwiftUI
 
-/// Hinzufügen: ein Raster der Artikel nach Häufigkeit dieser Liste. Ein Tap setzt den Artikel auf die
-/// Liste, der nächste nimmt ihn wieder herunter; die Anzahl ändern Plus und Minus auf der Kachel.
-/// Beim Tippen wird daraus eine Trefferliste; „3 Milch" setzt die Anzahl, Unbekanntes wird ein
-/// Freitext-Artikel.
+/// Hinzufügen: die Artikel nach Häufigkeit dieser Liste, als Liste oder als Raster. Ein Tap setzt
+/// den Artikel auf die Liste, der nächste nimmt ihn wieder herunter; die Anzahl ändern Plus und
+/// Minus. Beim Tippen wird daraus eine Trefferliste; „3 Milch" setzt die Anzahl, Unbekanntes wird
+/// ein Freitext-Artikel.
 struct AddSheet: View {
     @ObservedObject var list: ShoppingList
     @Environment(\.managedObjectContext) private var context
@@ -18,9 +18,42 @@ struct AddSheet: View {
     @State private var recent: [Entry] = []
     @State private var addCount = 0
     @State private var removeCount = 0
+    /// Liegt Inhalt unter der Kopfzeile? Erst dann zeichnet sie ihren weichen Rand.
+    @State private var isScrolled = false
     @FocusState private var isSearching: Bool
+    /// Die Markierung im Suchfeld, siehe `selectQuery`.
+    @State private var selection: TextSelection?
+    @AppStorage("addLayout") private var layout = Layout.list
 
     private let catalog = Catalog.bundled
+
+    /// Wie die Vorschläge gezeigt werden, umschaltbar über das Menü in der Titelleiste.
+    private enum Layout: String, CaseIterable, Identifiable {
+        case list
+        case grid
+
+        var id: Self { self }
+
+        var title: String {
+            switch self {
+            case .list: "Liste"
+            case .grid: "Raster"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .list: "list.bullet"
+            case .grid: "square.grid.2x2"
+            }
+        }
+    }
+
+    #if os(iOS)
+    private static let layoutPlacement = ToolbarItemPlacement.topBarLeading
+    #else
+    private static let layoutPlacement = ToolbarItemPlacement.cancellationAction
+    #endif
 
     private enum Filter: Hashable {
         case frequent
@@ -67,22 +100,32 @@ struct AddSheet: View {
             // Ein Behälter, damit die Leiste beim Wechsel zwischen Raster und Treffern dieselbe bleibt
             // (sonst verliert das Suchfeld beim ersten Buchstaben den Fokus).
             ZStack {
-                if parsed.name.isEmpty {
-                    grid
-                } else {
+                if !parsed.name.isEmpty {
                     results
+                } else if layout == .list {
+                    entryList
+                } else {
+                    grid
                 }
             }
             // Suche und Filter liegen als Leiste über dem Inhalt: er läuft darunter weich aus,
             // statt an ihrer Unterkante abgeschnitten zu werden. Der Effekt des Systems reicht nur
-            // bis unter die Titelleiste, deshalb zeichnet `SoftEdge` ihn für beide.
+            // bis unter die Titelleiste, deshalb zeichnet `SoftEdge` ihn für beide, und wie beim
+            // System erst, wenn etwas darunter liegt.
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
                     searchField
                     if parsed.name.isEmpty { chips }
                 }
-                .background { SoftEdge() }
+                .background {
+                    SoftEdge()
+                        .opacity(isScrolled ? 1 : 0)
+                        .animation(.easeOut(duration: 0.2), value: isScrolled)
+                }
             }
+            // Raster, Liste und Treffer sind eigene Scroll-Ansichten; die neue beginnt wieder oben.
+            .onChange(of: parsed.name.isEmpty) { isScrolled = false }
+            .onChange(of: layout) { isScrolled = false }
             .scrollEdgeEffectHidden(true, for: .top)
             .background(Theme.background)
             .navigationTitle("Hinzufügen")
@@ -90,6 +133,17 @@ struct AddSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
+                ToolbarItem(placement: Self.layoutPlacement) {
+                    Menu {
+                        Picker("Ansicht", selection: $layout) {
+                            ForEach(Layout.allCases) { layout in
+                                Label(layout.title, systemImage: layout.symbol).tag(layout)
+                            }
+                        }
+                    } label: {
+                        Label("Ansicht", systemImage: layout.symbol)
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }
                 }
@@ -112,7 +166,7 @@ struct AddSheet: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
-            TextField("Suchen oder neu eingeben", text: $query)
+            TextField("Suchen oder neu eingeben", text: $query, selection: $selection)
                 .textFieldStyle(.plain)
                 .focused($isSearching)
                 .autocorrectionDisabled()
@@ -152,36 +206,28 @@ struct AddSheet: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .tracksScrolled($isScrolled)
         #if os(iOS)
         .listStyle(.insetGrouped)
         .scrollDismissesKeyboard(.immediately)
         #endif
     }
 
+    /// Ein Treffer verhält sich wie eine Zeile der Listenansicht. Die Suche bleibt dabei stehen:
+    /// so ist zu sehen, dass der Artikel jetzt auf der Liste steht.
     private func resultRow(_ entry: Entry, count: Int, isNew: Bool) -> some View {
-        Button { add(entry, quantity: parsed.quantity ?? 1, clearsQuery: true) } label: {
-            HStack(spacing: 12) {
-                ItemIcon(name: entry.name, catalogID: entry.catalogID, categoryID: entry.categoryID, size: 42)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.name)
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(.primary)
-                    Text(isNew ? "Neu anlegen" : catalog.category(id: entry.categoryID).name)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 8)
-                if let quantity = parsed.quantity, quantity > 1 {
-                    Text(verbatim: "+\(quantity)")
-                        .font(.body.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(Color.accentColor)
-                }
-                CountBadge(count: count)
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
+        let quantity = parsed.quantity ?? 1
+        return EntryRow(
+            entry: entry,
+            subtitle: isNew ? "Neu anlegen" : catalog.category(id: entry.categoryID).name,
+            hint: quantity > 1 ? "+\(quantity)" : nil,
+            count: count,
+            // Der erste Tipp setzt die getippte Anzahl, danach zählt die Anzahl um eins hoch.
+            add: { addFromSearch(entry, quantity: count > 0 ? 1 : quantity) },
+            takeBack: { actions.takeBack(entry, from: list) },
+            remove: { remove(entry) }
+        )
+        .suggestionRow(isOnList: count > 0) { remove(entry) }
     }
 
     /// Return fügt den obersten Treffer hinzu, sonst den Freitext.
@@ -189,8 +235,26 @@ struct AddSheet: View {
         guard !parsed.name.isEmpty else { return }
         let matches = actions.search(parsed.name, in: suggestions)
         guard let entry = matches.first ?? freeTextEntry(matches: matches) else { return }
-        add(entry, quantity: parsed.quantity ?? 1, clearsQuery: true)
+        add(entry, quantity: parsed.quantity ?? 1)
         isSearching = true
+        // Return gibt den Fokus kurz ab und setzt dabei die Einfügemarke ans Ende; erst danach
+        // lässt sich die Eingabe markieren.
+        Task {
+            try? await Task.sleep(for: .milliseconds(120))
+            selectQuery()
+        }
+    }
+
+    private func addFromSearch(_ entry: Entry, quantity: Int) {
+        add(entry, quantity: quantity)
+        selectQuery()
+    }
+
+    /// Markiert die Eingabe, statt sie zu leeren: der Treffer bleibt sichtbar, und wer weitertippt,
+    /// ersetzt sie durch den nächsten Artikel.
+    private func selectQuery() {
+        guard !query.isEmpty else { return }
+        selection = TextSelection(range: query.startIndex..<query.endIndex)
     }
 
     // MARK: Raster
@@ -232,43 +296,111 @@ struct AddSheet: View {
     private var grid: some View {
         let counts = counts
         return ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 10)], spacing: 10) {
+            // Ab 100 Punkt Breite: drei Kacheln pro Zeile auf dem iPhone, mehr auf iPad und Mac.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
                 ForEach(visibleEntries) { entry in
                     EntryTile(
                         entry: entry,
                         count: counts[entry.key] ?? 0,
-                        add: { add(entry, quantity: 1, clearsQuery: false) },
+                        add: { add(entry, quantity: 1) },
                         takeBack: { actions.takeBack(entry, from: list) },
-                        remove: {
-                            actions.takeBack(entry, from: list, entirely: true)
-                            removeCount += 1
-                        }
+                        remove: { remove(entry) }
                     )
-                    .contextMenu {
-                        if entry.catalogID == nil {
-                            Button("Aus Vorschlägen entfernen", systemImage: "trash", role: .destructive) {
-                                actions.forget(entry, in: list)
-                                suggestions.removeAll { $0.key == entry.key }
-                                recent.removeAll { $0.key == entry.key }
-                            }
-                        }
-                    }
+                    .contextMenu { forgetButton(for: entry) }
                 }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
+        .tracksScrolled($isScrolled)
         #if os(iOS)
         .scrollDismissesKeyboard(.immediately)
         #endif
     }
 
-    private func add(_ entry: Entry, quantity: Int, clearsQuery: Bool) {
+    /// Dieselben Vorschläge als Zeilen: der Name steht ungekürzt da, Minus und Anzahl rechts.
+    private var entryList: some View {
+        let counts = counts
+        // Unter einer Kategorie stünde in jeder Zeile dasselbe.
+        let showsCategory = if case .category = filter { false } else { true }
+        return List(visibleEntries) { entry in
+            EntryRow(
+                entry: entry,
+                subtitle: showsCategory ? catalog.category(id: entry.categoryID).name : nil,
+                count: counts[entry.key] ?? 0,
+                add: { add(entry, quantity: 1) },
+                takeBack: { actions.takeBack(entry, from: list) },
+                remove: { remove(entry) }
+            )
+            .suggestionRow(isOnList: counts[entry.key] != nil) { remove(entry) }
+            .contextMenu { forgetButton(for: entry) }
+        }
+        .scrollContentBackground(.hidden)
+        // Die Filter stehen direkt darüber; der übliche Abstand über einer Liste wäre doppelt.
+        .contentMargins(.top, 0, for: .scrollContent)
+        .tracksScrolled($isScrolled)
+        #if os(iOS)
+        .listStyle(.insetGrouped)
+        .scrollDismissesKeyboard(.immediately)
+        #endif
+    }
+
+    private func remove(_ entry: Entry) {
+        actions.takeBack(entry, from: list, entirely: true)
+        removeCount += 1
+    }
+
+    /// Nur Freitext-Artikel lassen sich vergessen; der Katalog bleibt.
+    @ViewBuilder
+    private func forgetButton(for entry: Entry) -> some View {
+        if entry.catalogID == nil {
+            Button("Aus Vorschlägen entfernen", systemImage: "trash", role: .destructive) {
+                actions.forget(entry, in: list)
+                suggestions.removeAll { $0.key == entry.key }
+                recent.removeAll { $0.key == entry.key }
+            }
+        }
+    }
+
+    private func add(_ entry: Entry, quantity: Int) {
         actions.add(entry, to: list, quantity: quantity)
         addCount += 1
         // Ein neuer Freitext-Artikel soll in dieser Sitzung schon als Kachel auftauchen.
         if !suggestions.contains(where: { $0.key == entry.key }) { suggestions.insert(entry, at: 0) }
-        if clearsQuery { query = "" }
+    }
+}
+
+/// Rand der Zeilen in den Listen dieses Sheets. Die Zeile setzt ihn selbst, siehe `suggestionRow`.
+private enum RowMetrics {
+    static let horizontal: CGFloat = 20
+    static let vertical: CGFloat = 15
+}
+
+private extension View {
+    /// Eine Zeile in den Listen dieses Sheets. Ohne den Rand der Liste, damit die Trennlinie über die
+    /// ganze Karte läuft. Steht der Artikel auf der Liste, ist die Zeile getönt, und ein Wisch nach
+    /// links nimmt ihn ganz herunter.
+    func suggestionRow(isOnList: Bool, remove: @escaping () -> Void) -> some View {
+        listRowInsets(EdgeInsets())
+            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+            .alignmentGuide(.listRowSeparatorTrailing) { $0.width }
+            .listRowBackground(Theme.card.overlay(Color.accentColor.opacity(isOnList ? 0.1 : 0)))
+            .swipeActions(edge: .trailing) {
+                if isOnList {
+                    // Ohne die Rolle „destructive“: die Zeile bleibt ja stehen.
+                    Button("Entfernen", systemImage: "minus.circle", action: remove)
+                        .tint(.red)
+                }
+            }
+    }
+
+    /// Meldet, ob der Inhalt dieser Scroll-Ansicht unter die Kopfzeile gerutscht ist.
+    func tracksScrolled(_ isScrolled: Binding<Bool>) -> some View {
+        onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 1
+        } action: { _, scrolled in
+            isScrolled.wrappedValue = scrolled
+        }
     }
 }
 
@@ -313,7 +445,8 @@ private struct EntryTile: View {
     var body: some View {
         Button(action: isOnList ? remove : add) {
             VStack(spacing: 6) {
-                ItemIcon(name: entry.name, catalogID: entry.catalogID, categoryID: entry.categoryID, size: 58)
+                ItemIcon(name: entry.name, catalogID: entry.catalogID, categoryID: entry.categoryID,
+                         custom: entry.icon, size: 72)
                 TileLabel(markup: tileMarkup)
             }
             .padding(.horizontal, 4)
@@ -350,11 +483,7 @@ private struct EntryTile: View {
         .overlay(alignment: .topLeading) {
             if isOnList {
                 Button(action: takeBack) {
-                    Image(systemName: "minus")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 22, height: 22)
-                        .background(Color.black.opacity(0.06), in: .circle)
+                    MinusBadge()
                         .padding(4)
                         .frame(width: Self.hitArea.width, height: Self.hitArea.height, alignment: .topLeading)
                         .contentShape(.rect)
@@ -372,8 +501,89 @@ private struct EntryTile: View {
     }
 }
 
+/// Eine Zeile der Listenansicht. Sie tippt sich wie die Kachel: ein Tipp setzt den Artikel auf die
+/// Liste, der nächste nimmt ihn herunter. Solange er draufsteht, stehen rechts das Minus und die
+/// Anzahl, und ein Tipp auf die Anzahl zählt eins hoch.
+private struct EntryRow: View {
+    let entry: Entry
+    let subtitle: String?
+    /// Die getippte Anzahl („+3"), solange der Artikel noch nicht auf der Liste steht.
+    var hint: String?
+    let count: Int
+    let add: () -> Void
+    let takeBack: () -> Void
+    let remove: () -> Void
+
+    /// Trefferfläche von Minus und Anzahl, größer als das Sichtbare.
+    private static let hitArea = CGSize(width: 44, height: 44)
+
+    private var isOnList: Bool { count > 0 }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: isOnList ? remove : add) {
+                HStack(spacing: 12) {
+                    ItemIcon(name: entry.name, catalogID: entry.catalogID, categoryID: entry.categoryID,
+                             custom: entry.icon, size: 42)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.name)
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(.primary)
+                        if let subtitle {
+                            Text(subtitle)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    // Ohne Artikel auf der Liste ist das Plus nur ein Zeichen: der Tipp geht an die Zeile.
+                    if !isOnList {
+                        if let hint {
+                            Text(verbatim: hint)
+                                .font(.body.weight(.semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(Color.accentColor)
+                        }
+                        CountBadge(count: 0, size: .large)
+                    }
+                }
+                // Minus und Anzahl sind höher als das Icon; ohne das spränge die Zeile beim Hinzufügen.
+                .frame(minHeight: Self.hitArea.height)
+                .padding(.leading, RowMetrics.horizontal)
+                .padding(.trailing, isOnList ? 0 : RowMetrics.horizontal)
+                .padding(.vertical, RowMetrics.vertical)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(entry.name)
+            .accessibilityValue(isOnList ? "\(count) auf der Liste" : "nicht auf der Liste")
+            .accessibilityHint(isOnList ? "Nimmt den Artikel von der Liste" : "Setzt den Artikel auf die Liste")
+            if isOnList {
+                Button(action: takeBack) {
+                    // Weiß: die Zeile ist hier getönt, Grau würde darauf schmutzig.
+                    MinusBadge(size: .large, fill: Theme.card)
+                        .frame(width: Self.hitArea.width, height: Self.hitArea.height)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.pressable)
+                .accessibilityLabel("\(entry.name) eins weniger")
+                .transition(.scale.combined(with: .opacity))
+                Button(action: add) {
+                    CountBadge(count: count, size: .large)
+                        .frame(minWidth: Self.hitArea.width, minHeight: Self.hitArea.height, alignment: .trailing)
+                        .padding(.trailing, RowMetrics.horizontal)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.pressable)
+                .accessibilityLabel("\(entry.name) eins mehr")
+            }
+        }
+        .animation(.snappy(duration: 0.2), value: count)
+    }
+}
+
 /// Der Name unter dem Icon: höchstens zwei Zeilen, umbrochen nur an Wortfugen (siehe `TileText`).
-private struct TileLabel: View {
+struct TileLabel: View {
     let markup: String
 
     var body: some View {
@@ -394,31 +604,5 @@ private struct TileLabel: View {
             }
             .font(.caption.weight(.medium))
             .foregroundStyle(.primary)
-    }
-}
-
-/// Plus, solange der Artikel nicht auf der Liste steht, sonst seine Anzahl.
-private struct CountBadge: View {
-    let count: Int
-
-    var body: some View {
-        Group {
-            if count > 0 {
-                Text(verbatim: "\(count)")
-                    .font(.caption.weight(.bold))
-                    .monospacedDigit()
-                    .contentTransition(.numericText(value: Double(count)))
-                    .foregroundStyle(.white)
-                    .frame(minWidth: 22, minHeight: 22)
-                    .background(Color.accentColor, in: .capsule)
-            } else {
-                Image(systemName: "plus")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 22, height: 22)
-                    .background(Color.accentColor.opacity(0.12), in: .circle)
-            }
-        }
-        .accessibilityHidden(true)
     }
 }

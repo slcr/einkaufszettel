@@ -163,6 +163,73 @@ struct ShoppingActionsTests {
         #expect(list.items?.first?.quantity == 4)
     }
 
+    @Test func `a chosen picture is remembered and comes back with the article`() throws {
+        let item = add("Hefeflocken")
+        actions.setIcon(.catalog("mehl"), for: item)
+        #expect(item.customIcon == .catalog("mehl"))
+        #expect(try #require(stat("frei:hefeflocken")).customIcon == .catalog("mehl"))
+
+        actions.toggleDone(item)
+        actions.tidyUp(list)
+        #expect(actions.suggestions(for: list).first { $0.key == "frei:hefeflocken" }?.icon == .catalog("mehl"))
+        #expect(actions.recent(for: list).first?.icon == .catalog("mehl"))
+        #expect(add("hefeflocken").customIcon == .catalog("mehl"))
+    }
+
+    @Test func `a photo replaces the catalog picture and removing brings the letter back`() throws {
+        let item = add("Zahnseide")
+        let photo = Data([1, 2, 3])
+        actions.setIcon(.catalog("zahnpasta"), for: item)
+        actions.setIcon(.photo(photo), for: item)
+        #expect(item.iconID == nil)
+        #expect(item.photo == photo)
+        #expect(try #require(stat("frei:zahnseide")).customIcon == .photo(photo))
+
+        actions.setIcon(nil, for: item)
+        #expect(item.customIcon == nil)
+        #expect(try #require(stat("frei:zahnseide")).customIcon == nil)
+    }
+
+    @Test func `catalog articles keep their own icon`() throws {
+        let milk = add("Milch")
+        actions.setIcon(.catalog("brot"), for: milk)
+        #expect(milk.customIcon == nil)
+        #expect(try #require(stat("milch")).customIcon == nil)
+    }
+
+    @Test func `renaming keeps the picture unless the article becomes a catalog one`() throws {
+        let item = add("Hefeflocken")
+        actions.setIcon(.catalog("mehl"), for: item)
+        actions.update(item, name: "Hefeflocken fein", quantity: 1, note: "", categoryID: item.categoryID)
+        #expect(item.customIcon == .catalog("mehl"))
+        #expect(try #require(stat("frei:hefeflocken fein")).customIcon == .catalog("mehl"))
+
+        actions.update(item, name: "Milch", quantity: 1, note: "", categoryID: item.categoryID)
+        #expect(item.catalogID == "milch")
+        #expect(item.customIcon == nil)
+    }
+
+    @Test func `free text bought three times across lists becomes an icon candidate`() throws {
+        let drugstore = actions.createList(named: "Drogerie")
+        func buy(_ text: String, on list: ShoppingList) {
+            let item = actions.add(actions.entry(for: text, in: list), to: list)
+            actions.toggleDone(item)
+            actions.tidyUp(list)
+        }
+        buy("Zahnseide", on: list)
+        buy("Zahnseide", on: drugstore)
+        buy("Zahnseide", on: drugstore)
+        buy("Hefeflocken", on: list)
+        buy("Hefeflocken", on: list)
+        for _ in 0..<4 { buy("Milch", on: list) }
+
+        let candidates = actions.iconCandidates()
+        #expect(candidates.map(\.name) == ["Zahnseide"])
+        let floss = try #require(candidates.first)
+        #expect(floss.count == 3)
+        #expect(floss.lists == ["Einkauf", "Drogerie"])
+    }
+
     @Test func `search ranks prefix matches first and finds aliases`() {
         let suggestions = actions.suggestions(for: list)
         #expect(actions.search("mil", in: suggestions).first?.key == "milch")

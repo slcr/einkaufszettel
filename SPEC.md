@@ -32,23 +32,37 @@ Stand der Abstimmung: 20.12.2026.
 - Tap auf die Zeile hakt ab. Der Artikel bleibt an seiner Stelle, ausgegraut und durchgestrichen,
   damit man beim Einkaufen nachprüfen kann. Ein weiterer Tap nimmt den Haken zurück.
 - Erst „Aufräumen" oder Herunterziehen der Liste entfernt die abgehakten Artikel.
+- „Aufräumen" steht nur in der Leiste, solange etwas abgehakt ist. Auf dem iPhone gleitet der
+  Titel dann von der Mitte an den linken Rand und zurück, sobald der Knopf verschwindet – bei
+  jedem Listennamen, nicht nur bei langen.
 - Swipe nach links löscht. Swipe nach rechts öffnet das Edit-Sheet (Name, Anzahl, optionale Notiz,
-  Kategorie). Long-Press bzw. Rechtsklick öffnet es ebenfalls.
+  Kategorie, bei Freitext-Artikeln das Bild). Long-Press bzw. Rechtsklick öffnet es ebenfalls.
+  Die Anzahl stellt man dort mit denselben Knöpfen wie beim Hinzufügen ein (Minus, Zahl, Plus).
 - Anzahl ohne Einheit. Anzahl 1 wird nicht angezeigt.
 - Ändern zwei Personen dasselbe Item, gewinnt die letzte Änderung.
 
 ## Hinzufügen
 
-- Raster mit vier Spalten (auf breiteren Fenstern mehr), sortiert nach Häufigkeit dieser Liste;
-  neuere Käufe zählen stärker (Halbwertszeit 90 Tage). Ohne Verlauf gilt die Reihenfolge aus PON.
+- Zwei Ansichten, umschaltbar über das Menü oben links: die Liste (Standard) und das Raster mit
+  drei Spalten (auf breiteren Fenstern mehr). Beide sortiert nach Häufigkeit dieser Liste; neuere
+  Käufe zählen stärker (Halbwertszeit 90 Tage). Ohne Verlauf gilt die Reihenfolge aus PON.
 - Chips: „Häufig" (Standard), „Zuletzt" (die 30 zuletzt hinzugefügten) und die Kategorien.
-- Ein Tap fügt mit Anzahl 1 hinzu, ein Tap auf die aktive Kachel nimmt den Artikel wieder ganz
-  herunter. Artikel auf der Liste zeigen oben rechts ihre Anzahl statt des Plus; ein Tipp darauf
-  erhöht um 1, das Minus oben links verringert um 1.
-- Suchfeld und Chips stehen fest, das Raster läuft darunter verwischt aus.
-- Beim Tippen wechselt die Ansicht auf Listenzeilen. „3 Milch" oder „drei Milch" setzt die Anzahl.
-  Ein unbekannter Name wird Freitext-Artikel mit Buchstaben-Kachel in „Sonstiges"; die Kategorie
-  lässt sich im Edit-Sheet ändern und wird gemerkt.
+- Ein Tap fügt mit Anzahl 1 hinzu, ein Tap auf den aktiven Artikel nimmt ihn wieder ganz herunter.
+  Artikel auf der Liste zeigen ihre Anzahl statt des Plus; ein Tipp darauf erhöht um 1, das Minus
+  verringert um 1. In der Liste sind aktive Zeilen getönt, und ein Swipe nach links nimmt den
+  Artikel ganz herunter; im Raster haben aktive Kacheln einen Rahmen.
+- Suchfeld und Chips stehen fest. Sobald etwas darunter gescrollt ist, läuft es verwischt aus.
+- Beim Tippen zeigt die Ansicht die Treffer als Listenzeilen. „3 Milch" oder „drei Milch" setzt die
+  Anzahl. Ein unbekannter Name wird Freitext-Artikel mit Buchstaben-Kachel in „Sonstiges"; die
+  Kategorie lässt sich im Edit-Sheet ändern und wird gemerkt.
+- Ein Tipp auf einen Treffer (oder Return für den obersten) setzt ihn auf die Liste. Die Suche bleibt
+  stehen und zeigt den Treffer als aktiv; die Eingabe ist danach markiert, Weitertippen ersetzt sie.
+- Ein Freitext-Artikel bleibt als Vorschlag dieser Liste, außer er wird im Hinzufügen-Sheet gleich
+  wieder heruntergenommen (Tippfehler) oder über das Kontextmenü aus den Vorschlägen entfernt.
+- Im Edit-Sheet bekommt ein Freitext-Artikel ein eigenes Bild: eines der Katalog-Icons oder ein
+  Foto (Kamera oder Mediathek). Das Foto wird freigestellt wie die Katalog-Icons; gelingt das
+  nicht, wird es ein quadratischer Ausschnitt mit runden Ecken. Die Liste merkt sich das Bild wie
+  die Kategorie und teilt es mit. Kein Emoji.
 
 ## Katalog und Icons
 
@@ -67,7 +81,9 @@ Stand der Abstimmung: 20.12.2026.
   Brot ist ein ganzer Vollkornlaib ohne Verpackung.
   Vor jedem Sheet gibt es eine Tabelle „Artikel → Referenzprodukt" zur Korrektur.
 - Neue Sheets kommen mit einem neuen TestFlight-Build.
-- Freitext-Artikel, die mindestens dreimal vorkamen, sind Kandidaten für das nächste Sheet.
+- Freitext-Artikel, die mindestens dreimal vorkamen, sind Kandidaten für das nächste Sheet. Die App
+  zeigt sie über alle Listen unter „Icon-Kandidaten" (iPhone: Listenmenü im Titel, Mac: unten in
+  der Seitenleiste); „Kopieren" legt Name, Kategorie, Anzahl und Listen in die Zwischenablage.
 
 ## Siri und Widget
 
@@ -117,8 +133,10 @@ Stand der Abstimmung: 20.12.2026.
   (`Persistence.mergeWidgetChanges`). Soll das Widget wieder raus, dann vor dem ersten Geräte-Build:
   danach müsste der Store umziehen.
 - Swift 6, Main-Actor als Standard-Isolation.
-- Das Datenmodell hat bisher eine Version und wurde an Ort und Stelle erweitert. Sobald die App auf
-  einem Gerät läuft, braucht jede Änderung eine neue Modellversion, sonst öffnet der Store nicht.
+- Das Datenmodell ist versioniert: seit die App auf einem Gerät läuft, braucht jede Änderung eine
+  neue Modellversion, sonst öffnet der Store nicht. Version 2 bringt das eigene Bild (`iconID`,
+  `photo` an `ListItem` und `ItemStat`). Fotos liegen als PNG mit 216 Pixel Kante im Store
+  (um 40 kB), weil sie mit jedem Artikel durch iCloud wandern.
 
 ## Baureihenfolge
 
@@ -154,5 +172,7 @@ Prompts fest, `schneiden.py` schneidet zu). Bogen 11 ist der Nachtrag; eine Zell
   Freigabe beenden. Der erste Geräte-Build ist am 20.12.2026 gelaufen (Debug, iPhone); seitdem
   gibt es den iCloud-Container `iCloud.de.chrisjahn.einkaufszettel` (nicht löschbar), die App-Gruppe
   und die Bundle-ID des Widgets im Entwicklerkonto. Ab jetzt gilt die Regel zur Modellversion.
-- Vor TestFlight: das CloudKit-Schema in die Produktionsumgebung übernehmen und
-  `aps-environment` auf `production` stellen.
+- Eigenes Bild am Gerät: Kamera, Freistellen eines echten Fotos (der Simulator kann es nicht) und
+  ob Bild und Foto über iCloud beim zweiten Gerät und bei Teilnehmern ankommen.
+- Vor TestFlight: das CloudKit-Schema in die Produktionsumgebung übernehmen (samt der Felder aus
+  Modellversion 2) und `aps-environment` auf `production` stellen.

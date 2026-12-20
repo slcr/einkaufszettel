@@ -25,6 +25,7 @@ struct RootView: View {
     /// Erst nach dem ersten Abgleich steht fest, ob es schon Listen gibt.
     @State private var isReady = false
     @State private var showsHomeAssistant = false
+    @State private var showsIconCandidates = false
 
     private var actions: ShoppingActions { ShoppingActions(context: context) }
 
@@ -63,6 +64,10 @@ struct RootView: View {
                 }
             }
             #endif
+            .sheet(isPresented: $showsIconCandidates) {
+                IconCandidatesView()
+                    .environment(\.managedObjectContext, context)
+            }
             .onChange(of: scenePhase) {
                 // Solange die App im Hintergrund schlief, kann das Widget abgehakt haben.
                 if scenePhase == .active { persistence.mergeWidgetChanges() }
@@ -145,9 +150,15 @@ struct RootView: View {
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 200)
             .safeAreaInset(edge: .bottom, alignment: .leading) {
-                Button("Neue Liste", systemImage: "plus", action: startCreating)
-                    .buttonStyle(.borderless)
-                    .padding(12)
+                HStack {
+                    Button("Neue Liste", systemImage: "plus", action: startCreating)
+                    Spacer()
+                    Button("Icon-Kandidaten", systemImage: "photo.badge.plus") { showsIconCandidates = true }
+                        .labelStyle(.iconOnly)
+                        .help("Icon-Kandidaten")
+                }
+                .buttonStyle(.borderless)
+                .padding(12)
             }
         } detail: {
             if let current {
@@ -172,10 +183,11 @@ struct RootView: View {
                         Divider()
                         Button("Neue Liste", systemImage: "plus", action: startCreating)
                         manageButtons(for: current)
+                        Divider()
                         if homeAssistant != nil {
-                            Divider()
                             Button("Home Assistant", systemImage: "house") { showsHomeAssistant = true }
                         }
+                        Button("Icon-Kandidaten", systemImage: "photo.badge.plus") { showsIconCandidates = true }
                     }
             }
         }

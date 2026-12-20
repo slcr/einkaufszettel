@@ -45,6 +45,7 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Einkaufszettel
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.lifestyle
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: Einkaufszettel gleicht deine Listen mit Home Assistant in deinem Heimnetz ab.
+        INFOPLIST_KEY_NSCameraUsageDescription: Mit der Kamera gibst du einem eigenen Artikel ein Foto als Bild.
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIUserInterfaceStyle: Light
@@ -60,8 +61,8 @@ targets:
       - path: EinkaufszettelWidget
         excludes: ["Info.plist", "*.entitlements"]
       - path: Einkaufszettel/Model
-        # Teilen braucht die App-Oberfläche.
-        excludes: ["ListSharing.swift"]
+        # Teilen braucht die App-Oberfläche, und Fotos bereitet nur die App auf.
+        excludes: ["ListSharing.swift", "PhotoIcon.swift"]
       - path: Einkaufszettel/Resources
       - path: Einkaufszettel/Intents/OpenListIntent.swift
       - path: Einkaufszettel/Views/ItemIcon.swift

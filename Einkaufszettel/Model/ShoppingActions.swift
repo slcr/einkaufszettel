@@ -7,6 +7,23 @@ nonisolated struct Entry: Identifiable, Hashable, Sendable {
     let name: String
     let catalogID: String?
     let categoryID: String
+    /// Nur bei Freitext-Artikeln: das Bild, das die Liste dafür gelernt hat.
+    var icon: CustomIcon?
+
+    var id: String { key }
+}
+
+/// Ein Freitext-Artikel, der oft genug vorkam, um ein eigenes Katalog-Icon zu verdienen.
+nonisolated struct IconCandidate: Identifiable, Hashable, Sendable {
+    let key: String
+    var name: String
+    var categoryID: String
+    /// Wie oft er hinzugefügt wurde, über alle Listen.
+    var count: Int
+    /// Namen der Listen, auf denen er vorkam.
+    var lists: [String]
+    /// Das Bild, das ihm bisher jemand gegeben hat.
+    var icon: CustomIcon?
 
     var id: String { key }
 }
@@ -16,6 +33,8 @@ nonisolated struct Entry: Identifiable, Hashable, Sendable {
 struct ShoppingActions {
     nonisolated static let defaultListName = "Einkauf"
     static let recentLimit = 30
+    /// Ab so vielen Käufen gilt ein Freitext-Artikel als Kandidat für ein Katalog-Icon.
+    static let iconCandidateMinimum = 3
 
     let context: NSManagedObjectContext
     var catalog: Catalog = .bundled
@@ -126,7 +145,7 @@ struct ShoppingActions {
         }
         let key = Catalog.freeTextKey(text)
         if let known = learned[key] {
-            return Entry(key: key, name: known.name, catalogID: nil, categoryID: known.categoryID)
+            return Entry(key: key, name: known.name, catalogID: nil, categoryID: known.categoryID, icon: known.icon)
         }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = trimmed.prefix(1).uppercased() + trimmed.dropFirst()
@@ -158,6 +177,7 @@ struct ShoppingActions {
             item.name = entry.name
             item.catalogID = entry.catalogID
             item.categoryID = entry.categoryID
+            item.customIcon = entry.icon
             item.quantity = Int32(clamped(quantity))
             item.addedAt = now()
             item.list = list
@@ -224,6 +244,8 @@ struct ShoppingActions {
                 unbump(key: oldKey, in: list)
                 item.key = newKey
                 item.catalogID = match?.id
+                // Ein Katalog-Artikel hat sein eigenes Bild; ein umbenannter Freitext-Artikel behält seins.
+                if match != nil { item.customIcon = nil }
                 bump(Entry(key: newKey, name: trimmed, catalogID: match?.id, categoryID: categoryID), in: list)
             }
             item.name = trimmed
@@ -233,7 +255,22 @@ struct ShoppingActions {
         item.categoryID = categoryID
         for stat in stats(for: item.key, in: list) {
             stat.categoryID = categoryID
-            if stat.catalogID == nil { stat.name = item.name }
+            if stat.catalogID == nil {
+                stat.name = item.name
+                stat.customIcon = item.customIcon
+            }
+        }
+        context.saveIfNeeded()
+    }
+
+    /// Gibt einem Freitext-Artikel ein eigenes Bild; `nil` bringt die Buchstaben-Kachel zurück.
+    /// Die Liste merkt es sich wie die Kategorie. Katalog-Artikel behalten ihr Icon.
+    func setIcon(_ icon: CustomIcon?, for item: ListItem) {
+        guard let list = item.list else { return }
+        let icon = item.catalogID == nil ? icon : nil
+        item.customIcon = icon
+        for stat in stats(for: item.key, in: list) where stat.catalogID == nil {
+            stat.customIcon = icon
         }
         context.saveIfNeeded()
     }
@@ -271,6 +308,7 @@ struct ShoppingActions {
                 for other in ordered.dropFirst() {
                     keeper.quantity = max(keeper.quantity, other.quantity)
                     if keeper.note.isEmpty { keeper.note = other.note }
+                    if keeper.customIcon == nil { keeper.customIcon = other.customIcon }
                     if !other.isDone, keeper.isDone {
                         keeper.isDone = false
                         keeper.doneAt = nil
@@ -300,7 +338,7 @@ struct ShoppingActions {
             return (entry, known?.score ?? 0, catalog.rank(of: item.id))
         }
         for (key, known) in learned where catalog.item(id: key) == nil {
-            let entry = Entry(key: key, name: known.name, catalogID: nil, categoryID: known.categoryID)
+            let entry = Entry(key: key, name: known.name, catalogID: nil, categoryID: known.categoryID, icon: known.icon)
             ranked.append((entry, known.score, Int.max))
         }
         return ranked.sorted {
@@ -318,7 +356,8 @@ struct ShoppingActions {
             .compactMap { key, known -> (Entry, Date)? in
                 guard let date = known.lastAddedAt else { return nil }
                 let name = known.catalogID.flatMap { catalog.item(id: $0)?.name } ?? known.name
-                return (Entry(key: key, name: name, catalogID: known.catalogID, categoryID: known.categoryID), date)
+                let icon = known.catalogID == nil ? known.icon : nil
+                return (Entry(key: key, name: name, catalogID: known.catalogID, categoryID: known.categoryID, icon: icon), date)
             }
             .sorted { $0.1 > $1.1 }
             .prefix(limit)
@@ -340,6 +379,33 @@ struct ShoppingActions {
             }
             .sorted { ($0.quality, $0.index) < ($1.quality, $1.index) }
             .map(\.entry)
+    }
+
+    /// Freitext-Artikel, die über alle Listen mindestens `minimum`-mal hinzugefügt wurden, häufigste
+    /// zuerst: die Kandidaten für den nächsten Icon-Bogen. Name und Kategorie stammen vom jüngsten Kauf.
+    func iconCandidates(minimum: Int = ShoppingActions.iconCandidateMinimum) -> [IconCandidate] {
+        var found: [String: IconCandidate] = [:]
+        var newest: [String: Date] = [:]
+        for list in lists() {
+            for stat in list.stats ?? [] where !stat.isDeleted && stat.catalogID == nil {
+                var candidate = found[stat.key] ?? IconCandidate(
+                    key: stat.key, name: stat.name, categoryID: stat.categoryID, count: 0, lists: [])
+                candidate.count += Int(stat.addCount)
+                if !candidate.lists.contains(list.name) { candidate.lists.append(list.name) }
+                if candidate.icon == nil { candidate.icon = stat.customIcon }
+                let date = stat.lastAddedAt ?? .distantPast
+                if date >= newest[stat.key] ?? .distantPast {
+                    newest[stat.key] = date
+                    candidate.name = stat.name
+                    candidate.categoryID = stat.categoryID
+                }
+                found[stat.key] = candidate
+            }
+        }
+        return found.values.filter { $0.count >= minimum }.sorted {
+            if $0.count != $1.count { return $0.count > $1.count }
+            return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
     }
 
     /// Nimmt einen gelernten Freitext-Artikel aus den Vorschlägen (z. B. einen Tippfehler).
@@ -373,6 +439,7 @@ struct ShoppingActions {
             stat.key = entry.key
             stat.catalogID = entry.catalogID
             stat.categoryID = entry.categoryID
+            stat.customIcon = entry.icon
             stat.list = list
         }
         stat.name = entry.name
@@ -398,14 +465,16 @@ struct ShoppingActions {
             let score = Frequency.decayed(stat.score, since: stat.lastAddedAt, now: date)
             guard var known = result[stat.key] else {
                 result[stat.key] = Learned(name: stat.name, catalogID: stat.catalogID, categoryID: stat.categoryID,
-                                           score: score, lastAddedAt: stat.lastAddedAt)
+                                           icon: stat.customIcon, score: score, lastAddedAt: stat.lastAddedAt)
                 continue
             }
             known.score += score
+            if known.icon == nil { known.icon = stat.customIcon }
             if let other = stat.lastAddedAt, other > (known.lastAddedAt ?? .distantPast) {
                 known.lastAddedAt = other
                 known.name = stat.name
                 known.categoryID = stat.categoryID
+                if let icon = stat.customIcon { known.icon = icon }
             }
             result[stat.key] = known
         }
@@ -416,6 +485,7 @@ struct ShoppingActions {
         var name: String
         var catalogID: String?
         var categoryID: String
+        var icon: CustomIcon?
         /// Bereits auf den heutigen Stand heruntergerechnet.
         var score: Double
         var lastAddedAt: Date?

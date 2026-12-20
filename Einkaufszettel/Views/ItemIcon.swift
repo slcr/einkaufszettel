@@ -1,17 +1,32 @@
+import ImageIO
 import SwiftUI
 import WidgetKit
 
-/// Das Bild eines Artikels: das Icon aus dem Asset-Katalog (`Icons/<Katalog-ID>`), sonst eine
-/// Kachel mit dem Anfangsbuchstaben in der Farbe der Kategorie.
+/// Das Bild eines Artikels: das Icon aus dem Asset-Katalog (`Icons/<Katalog-ID>`), bei
+/// Freitext-Artikeln das selbst gewählte Bild (`CustomIcon`), sonst eine Kachel mit dem
+/// Anfangsbuchstaben in der Farbe der Kategorie.
 struct ItemIcon: View {
     let name: String
     let catalogID: String?
     let categoryID: String
+    var custom: CustomIcon?
     var size: CGFloat = 44
 
+    /// Das Katalog-Icon, das zu zeigen ist: das eigene des Artikels oder das gewählte.
+    private var iconID: String? {
+        if let catalogID, IconLibrary.hasIcon(catalogID) { return catalogID }
+        if case .catalog(let id) = custom, IconLibrary.hasIcon(id) { return id }
+        return nil
+    }
+
+    private var photo: CGImage? {
+        guard catalogID == nil, case .photo(let data) = custom else { return nil }
+        return PhotoCache.image(for: data)
+    }
+
     var body: some View {
-        if let catalogID, IconLibrary.hasIcon(catalogID) {
-            Image("Icons/\(catalogID)")
+        if let image = iconID.map({ Image("Icons/\($0)") }) ?? photo.map({ Image(decorative: $0, scale: 1) }) {
+            image
                 .resizable()
                 // Im getönten Home-Bildschirm färbt das System Widget-Bilder sonst zu einer Fläche ein.
                 .widgetAccentedRenderingMode(.fullColor)
@@ -33,6 +48,21 @@ struct ItemIcon: View {
                 .frame(width: size, height: size)
                 .accessibilityHidden(true)
         }
+    }
+}
+
+/// Die entpackten Fotos, damit Listen sie nicht bei jedem Zeichnen neu dekodieren.
+enum PhotoCache {
+    private static let cache = NSCache<NSData, CGImage>()
+
+    static func image(for data: Data) -> CGImage? {
+        let key = data as NSData
+        if let hit = cache.object(forKey: key) { return hit }
+        guard let source = CGImageSourceCreateWithData(key, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else { return nil }
+        cache.setObject(image, forKey: key)
+        return image
     }
 }
 

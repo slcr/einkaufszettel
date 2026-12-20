@@ -92,7 +92,8 @@ private struct RowButton: View {
                     .font(.subheadline)
                     .foregroundStyle(row.isDone ? AnyShapeStyle(.tertiary) : AnyShapeStyle(Theme.accent.opacity(0.55)))
                 if showsIcon {
-                    ItemIcon(name: row.name, catalogID: row.catalogID, categoryID: row.categoryID, size: 22)
+                    ItemIcon(name: row.name, catalogID: row.catalogID, categoryID: row.categoryID,
+                             custom: row.icon, size: 22)
                         .saturation(row.isDone ? 0 : 1)
                         .opacity(row.isDone ? 0.4 : 1)
                 }

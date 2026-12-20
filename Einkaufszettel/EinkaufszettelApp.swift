@@ -109,7 +109,14 @@ enum DemoData {
     static func fill(_ context: NSManagedObjectContext) {
         let actions = ShoppingActions(context: context)
         let list = actions.createList(named: ShoppingActions.defaultListName)
-        actions.createList(named: "Drogerie")
+        let drugstore = actions.createList(named: "Drogerie")
+        // Ein eigener Artikel, oft genug gekauft für die Icon-Kandidaten; der dritte Kauf steht noch drauf.
+        for purchase in 1...3 {
+            let floss = actions.add(actions.entry(for: "Zahnseide", in: drugstore), to: drugstore)
+            guard purchase < 3 else { break }
+            actions.toggleDone(floss)
+            actions.tidyUp(drugstore)
+        }
         for (text, quantity) in [("Milch", 2), ("Eier", 1), ("Bananen", 1), ("Paprika", 3), ("Brot", 1),
                                  ("Spülmaschinentabs", 1), ("Toilettenpapier", 1), ("Hafermilch", 1)] {
             actions.add(actions.entry(for: text, in: list), to: list, quantity: quantity)

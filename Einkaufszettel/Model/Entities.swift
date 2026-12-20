@@ -41,6 +41,9 @@ nonisolated final class ListItem: NSManagedObject, Identifiable {
     /// Der Stand, der zuletzt mit Home Assistant übereinstimmte (`HAState.encoded`). Weicht der Artikel
     /// davon ab, hat die App geändert; weicht nur HA ab, hat HA geändert.
     @NSManaged var haSynced: String?
+    /// Das selbst gewählte Bild eines Freitext-Artikels, siehe `CustomIcon`.
+    @NSManaged var iconID: String?
+    @NSManaged var photo: Data?
     @NSManaged var list: ShoppingList?
 }
 
@@ -56,5 +59,45 @@ nonisolated final class ItemStat: NSManagedObject, Identifiable {
     @NSManaged var score: Double
     @NSManaged var addCount: Int32
     @NSManaged var lastAddedAt: Date?
+    /// Das selbst gewählte Bild eines Freitext-Artikels, siehe `CustomIcon`.
+    @NSManaged var iconID: String?
+    @NSManaged var photo: Data?
     @NSManaged var list: ShoppingList?
+}
+
+/// Das Bild, das ein Freitext-Artikel statt der Buchstaben-Kachel zeigt: eines der Katalog-Icons
+/// oder ein eigenes Foto. Die Liste merkt es sich wie die Kategorie (`ItemStat`) und gibt es jedem
+/// Artikel mit, der daraus entsteht (`ListItem`); so wird es mit der Liste geteilt.
+nonisolated enum CustomIcon: Hashable, Sendable {
+    /// Die Katalog-ID, deren Icon der Artikel zeigt.
+    case catalog(String)
+    /// Ein fertig zugeschnittenes Foto als PNG, siehe `PhotoIcon`.
+    case photo(Data)
+}
+
+/// Was ein eigenes Bild speichern kann. Foto und Katalog-Bild schließen sich aus.
+nonisolated protocol IconCarrying: AnyObject {
+    var iconID: String? { get set }
+    var photo: Data? { get set }
+}
+
+extension ListItem: IconCarrying {}
+extension ItemStat: IconCarrying {}
+
+nonisolated extension IconCarrying {
+    var customIcon: CustomIcon? {
+        get {
+            if let photo { return .photo(photo) }
+            return iconID.map(CustomIcon.catalog)
+        }
+        set {
+            // Nur schreiben, was sich ändert: sonst lädt iCloud dasselbe Foto noch einmal hoch.
+            guard newValue != customIcon else { return }
+            switch newValue {
+            case .catalog(let id): (iconID, photo) = (id, nil)
+            case .photo(let data): (iconID, photo) = (nil, data)
+            case nil: (iconID, photo) = (nil, nil)
+            }
+        }
+    }
 }

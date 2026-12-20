@@ -11,6 +11,10 @@ struct ListScreen: View {
     @State private var isAdding = false
     @State private var editing: ListItem?
     @State private var checkCount = 0
+    @State private var barWidth: CGFloat = 0
+    /// Ob „Aufräumen" in der Leiste steht. Eigener Zustand statt direkt `doneCount > 0`,
+    /// damit der Wechsel immer animiert läuft und der Titel gleitet statt zu springen.
+    @State private var showsTidyUp: Bool
 
     private let catalog = Catalog.bundled
 
@@ -21,10 +25,31 @@ struct ListScreen: View {
             predicate: NSPredicate(format: "list == %@", list),
             animation: .snappy
         )
+        _showsTidyUp = State(initialValue: (list.items ?? []).contains(where: \.isDone))
     }
 
     private var actions: ShoppingActions { ShoppingActions(context: context) }
     private var doneCount: Int { items.count(where: \.isDone) }
+
+    private static let tidyTitle = "Aufräumen"
+
+    #if os(iOS)
+    /// Breite eines unsichtbaren Platzhalters links von „Aufräumen".
+    ///
+    /// Die Leiste schiebt den Titel von selbst an den linken Rand, sobald er mittig nicht mehr
+    /// neben die Knöpfe passt. Bei kurzen Listennamen passt er, also füllt der Platzhalter die
+    /// Lücke bis in die Mitte – so gleitet der Titel bei jedem Namen nach links, sobald
+    /// „Aufräumen" erscheint. Lange Namen brauchen ihn nicht.
+    private var titleSpacerWidth: CGFloat {
+        func width(_ text: String, _ weight: UIFont.Weight) -> CGFloat {
+            (text as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 17, weight: weight)]).width
+        }
+        // Titel samt Pfeil des Listenmenüs; beim Knopf zählt nur die Schrift, sein Rand
+        // ist die Reserve, mit der der Platzhalter sicher in den mittigen Titel ragt.
+        let title = width(list.name, .semibold) + 25
+        return max(0, barWidth / 2 - title / 2 - width(Self.tidyTitle, .regular) - 24)
+    }
+    #endif
 
     private var sections: [(category: ItemCategory, items: [ListItem])] {
         Dictionary(grouping: items, by: { catalog.category(id: $0.categoryID) })
@@ -51,12 +76,27 @@ struct ListScreen: View {
         .navigationTitle(list.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
         .overlay(alignment: .bottomTrailing) { addButton }
         #endif
+        .onChange(of: doneCount > 0) { _, hasDone in
+            withAnimation(.snappy) { showsTidyUp = hasDone }
+        }
         .toolbar {
-            if doneCount > 0 {
+            if showsTidyUp {
+                #if os(iOS)
+                if titleSpacerWidth > 0 {
+                    ToolbarItem(placement: .primaryAction) {
+                        Color.clear
+                            .frame(width: titleSpacerWidth, height: 1)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
+                #endif
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Aufräumen", action: tidyUp)
+                    Button(Self.tidyTitle, action: tidyUp)
                 }
             }
             #if os(macOS)
@@ -145,7 +185,7 @@ private struct ItemRow: View {
                     .font(.title2)
                     .foregroundStyle(item.isDone ? AnyShapeStyle(.tertiary) : AnyShapeStyle(Color.accentColor.opacity(0.55)))
                     .contentTransition(.symbolEffect(.replace))
-                ItemIcon(name: item.name, catalogID: item.catalogID, categoryID: item.categoryID)
+                ItemIcon(name: item.name, catalogID: item.catalogID, categoryID: item.categoryID, custom: item.customIcon)
                     .saturation(item.isDone ? 0 : 1)
                     .opacity(item.isDone ? 0.4 : 1)
                 VStack(alignment: .leading, spacing: 2) {

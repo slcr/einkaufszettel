@@ -24,6 +24,7 @@ nonisolated struct ListEntry: TimelineEntry {
         let name: String
         let catalogID: String?
         let categoryID: String
+        var icon: CustomIcon?
         let quantity: Int
         let isDone: Bool
     }
@@ -74,7 +75,7 @@ enum WidgetStore {
         }
         let rows = actions.widgetOrder(of: list).map { item in
             ListEntry.Row(id: item.objectID.uriRepresentation().absoluteString, name: item.name,
-                          catalogID: item.catalogID, categoryID: item.categoryID,
+                          catalogID: item.catalogID, categoryID: item.categoryID, icon: item.customIcon,
                           quantity: Int(item.quantity), isDone: item.isDone)
         }
         return ListEntry(date: .now, listID: list.uuid?.uuidString, listName: list.name, rows: rows)
