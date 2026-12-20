@@ -41,6 +41,8 @@ final class Persistence {
     /// Bis hierhin ist der Verlauf des Stores schon übernommen, siehe `mergeWidgetChanges`.
     private var historyToken: NSPersistentHistoryToken?
     private var widgetReload: Task<Void, Never>?
+    /// Freigabe-Zonen, für die in diesem Lauf schon ein Reparaturversuch lief.
+    private var repairedZones: Set<CKRecordZone.ID> = []
 
     var viewContext: NSManagedObjectContext { container.viewContext }
 
@@ -192,6 +194,40 @@ final class Persistence {
         let store = event.storeIdentifier == sharedStore?.identifier ? "geteilt" : "privat"
         let outcome = event.error.map { "FEHLER \(Diagnostics.describe($0))" } ?? (event.succeeded ? "ok" : "ohne Erfolg")
         Diagnostics.note("iCloud \(kind) (\(store)): \(outcome)")
+        if event.type == .import, let error = event.error { repairMissingShareZones(reportedBy: error) }
+    }
+
+    /// Kennt der Store eine Freigabe-Zone, die es in iCloud nicht gibt (die App wurde beendet, während
+    /// die Freigabe entstand), scheitert daran jeder Import, und hochgeladen wird auch nichts mehr.
+    /// Die Zone anzulegen löst das: der Import läuft wieder durch, der Export holt die Freigabe nach.
+    private func repairMissingShareZones(reportedBy error: Error) {
+        guard let partial = (error as? CKError)?.partialErrorsByItemID else { return }
+        let missing = partial.compactMap { item, error -> CKRecordZone.ID? in
+            guard let zoneID = item as? CKRecordZone.ID,
+                  (error as? CKError)?.code == .zoneNotFound,
+                  zoneID.zoneName.hasPrefix("com.apple.coredata.cloudkit.share."),
+                  zoneID.ownerName == CKCurrentUserDefaultName,
+                  !repairedZones.contains(zoneID)
+            else { return nil }
+            return zoneID
+        }
+        guard !missing.isEmpty else { return }
+        repairedZones.formUnion(missing)
+        let database = CKContainer(identifier: Self.cloudContainerID).privateCloudDatabase
+        Task {
+            do {
+                let (saved, _) = try await database.modifyRecordZones(
+                    saving: missing.map { CKRecordZone(zoneID: $0) }, deleting: [])
+                let failures = saved.values.compactMap { result -> String? in
+                    if case .failure(let error) = result { Diagnostics.describe(error) } else { nil }
+                }
+                Diagnostics.note(failures.isEmpty
+                    ? "iCloud: fehlende Freigabe-Zone angelegt (\(missing.count))"
+                    : "iCloud: Freigabe-Zone anlegen FEHLER \(failures.joined(separator: "; "))")
+            } catch {
+                Diagnostics.note("iCloud: Freigabe-Zone anlegen FEHLER \(Diagnostics.describe(error))")
+            }
+        }
     }
 
     /// Wartet auf den ersten Abgleich, höchstens `timeout`. Ein neues Gerät soll erst sehen, welche

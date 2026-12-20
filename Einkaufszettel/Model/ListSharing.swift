@@ -69,15 +69,31 @@ final class ListSharing: NSObject {
             return
         }
         do {
-            let share: CKShare
+            var share: CKShare
             if let existing = existingShare(for: list) {
-                Diagnostics.note("Teilen: Freigabe besteht schon")
+                Diagnostics.note("Teilen: Freigabe besteht schon, Link \(existing.url == nil ? "fehlt" : "vorhanden")")
                 share = existing
             } else {
                 Diagnostics.note("Teilen: lege Freigabe an")
                 share = try await Self.makeShare(for: list.objectID, in: persistence.container)
-                share[CKShare.SystemFieldKey.title] = list.name
                 Diagnostics.note("Teilen: Freigabe angelegt, Link \(share.url == nil ? "fehlt" : "vorhanden")")
+            }
+            // Ohne Link ist die Freigabe noch nicht in iCloud: das Teilen-Fenster hätte nichts zu
+            // verschicken, und Nachrichten zeigt dann nur einen Dreher.
+            guard share.url != nil else {
+                errorMessage = "Die Freigabe ist noch nicht in iCloud angekommen. Versuch es in ein paar Sekunden noch einmal."
+                return
+            }
+            // Titel und Bild für die Vorschau beim Empfänger; ändern darf sie nur, wem die Liste gehört.
+            if !isParticipant(list), share[CKShare.SystemFieldKey.title] as? String != list.name,
+               let store = list.objectID.persistentStore {
+                share[CKShare.SystemFieldKey.title] = list.name
+                share[CKShare.SystemFieldKey.thumbnailImageData] = Self.thumbnail
+                do {
+                    share = try await Self.persist(share, in: store, of: persistence.container)
+                } catch {
+                    Diagnostics.note("Teilen: Titel nicht gesichert, \(Diagnostics.describe(error))")
+                }
             }
             presentedStore = list.objectID.persistentStore
             presentedTitle = list.name
@@ -108,6 +124,29 @@ final class ListSharing: NSObject {
             }
         }
     }
+
+    /// Wie `share` wartet auch das auf iCloud.
+    private nonisolated static func persist(
+        _ share: CKShare, in store: NSPersistentStore, of container: NSPersistentCloudKitContainer
+    ) async throws -> CKShare {
+        nonisolated(unsafe) let store = store
+        return try await withCheckedThrowingContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                container.persistUpdatedShare(share, in: store) { saved, error in
+                    if let saved {
+                        continuation.resume(returning: saved)
+                    } else {
+                        continuation.resume(throwing: error ?? CocoaError(.coreData))
+                    }
+                }
+            }
+        }
+    }
+
+    /// Das Bild in der Vorschau des Links: die Tüte des App-Icons.
+    private nonisolated static let thumbnail: Data? = Bundle.main
+        .url(forResource: "TeilenVorschau", withExtension: "png")
+        .flatMap { try? Data(contentsOf: $0) }
 
     /// Nimmt eine Einladung an (Link aus Nachrichten oder Mail). Die Liste erscheint nach dem Abgleich.
     func accept(_ metadata: CKShare.Metadata) {
@@ -164,6 +203,8 @@ extension ListSharing: UICloudSharingControllerDelegate {
     }
 
     func itemTitle(for csc: UICloudSharingController) -> String? { presentedTitle }
+
+    func itemThumbnailData(for csc: UICloudSharingController) -> Data? { Self.thumbnail }
 
     func cloudSharingController(_ csc: UICloudSharingController, failedToSaveShareWithError error: Error) {
         didFail(error)
