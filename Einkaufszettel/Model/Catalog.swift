@@ -34,6 +34,8 @@ nonisolated struct CatalogItem: Identifiable, Hashable, Decodable, Sendable {
 /// Die Reihenfolge der Artikel ist die Startsortierung, solange eine Liste keinen eigenen Verlauf hat.
 nonisolated struct Catalog: Sendable {
     static let fallbackCategoryID = "sonstiges"
+    /// Artikel aus der Angebotsliste: eigene Rubrik ganz oben, getrennt vom Katalog.
+    static let offersCategory = ItemCategory(id: "angebote", name: "Angebote", symbol: "tag")
 
     let categories: [ItemCategory]
     let items: [CatalogItem]
@@ -96,13 +98,15 @@ nonisolated struct Catalog: Sendable {
 
     /// Unbekannte Kategorien fallen auf „Sonstiges" zurück, damit kein Artikel aus der Liste fällt.
     func category(id: String) -> ItemCategory {
-        categoriesByID[id] ?? categoriesByID[Self.fallbackCategoryID]
+        if id == Self.offersCategory.id { return Self.offersCategory }
+        return categoriesByID[id] ?? categoriesByID[Self.fallbackCategoryID]
             ?? ItemCategory(id: Self.fallbackCategoryID, name: "Sonstiges", symbol: "basket")
     }
 
     /// Platz der Kategorie in der Laufreihenfolge.
     func order(ofCategory id: String) -> Int {
-        categoryOrder[id] ?? categoryOrder[Self.fallbackCategoryID] ?? Int.max
+        if id == Self.offersCategory.id { return -1 }
+        return categoryOrder[id] ?? categoryOrder[Self.fallbackCategoryID] ?? Int.max
     }
 
     /// Exakter Treffer auf Name oder Alias, unabhängig von Groß-/Kleinschreibung und Umlauten.

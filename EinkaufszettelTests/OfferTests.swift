@@ -141,30 +141,9 @@ struct OfferTests {
         #expect(OfferParser.decodeEntities("Jean&amp;Len &#8222;Original&#8220; &#x20AC;") == "Jean&Len „Original“ €")
     }
 
-    // MARK: Zuordnung zum Katalog
-
-    @Test(arguments: [
-        ("Kleine Speisekartoffeln „Drillinge“", "kartoffeln"),
-        ("Mini-Cherryrispentomaten", "tomaten"),
-        ("Frische Milch", "milch"),
-        ("Tafeläpfel", "aepfel"),
-        ("Hakle Toilettenpapier", "toilettenpapier"),
-        ("Avocados", "avocado"),
-    ])
-    func `offers find their catalog item`(name: String, id: String) {
-        #expect(OfferMatcher(catalog: .bundled).catalogID(forOfferNamed: name) == id)
-    }
-
-    @Test(arguments: ["iglo Apfel-Rotkohl", "Milch-Schnitte oder kinder Pinguí", "Badematte", "alpro Soja-Joghurtalternative"])
-    func `only the head of a compound counts`(name: String) {
-        let id = OfferMatcher(catalog: .bundled).catalogID(forOfferNamed: name)
-        #expect(id != "aepfel" && id != "milch" && id != "hafermilch")
-        if name == "Badematte" { #expect(id == nil) }
-    }
-
     // MARK: Store und Liste
 
-    @Test func `store loads both markets, keeps a failed one and matches items`() async throws {
+    @Test func `store loads both markets, keeps a failed one`() async throws {
         let aldi = try Self.aldiPage()
         let edeka = Self.edekaPage
         let edekaFails = Locked(false)
@@ -180,16 +159,6 @@ struct OfferTests {
         await store.refresh()
         #expect(store.current().count == 5)
         #expect(store.failedMarkets.isEmpty)
-
-        let potatoes = try #require(store.current().first { $0.id == "aldi:6115" })
-        #expect(store.catalogID(for: potatoes) == "kartoffeln")
-        // Nur Artikel aus der Angebotsliste tragen das Abzeichen, nicht jede „Milch".
-        #expect(store.markets(forItemNamed: "Milsani Frische Milch") == [.aldi])
-        #expect(store.markets(forItemNamed: "Jean&Len Handseife") == [.edeka])
-        #expect(store.markets(forItemNamed: "Milch").isEmpty)
-        #expect(store.markets(forItemNamed: "Handseife").isEmpty)
-        #expect(OfferText.hint(markets: [.edeka, .aldi]) == "Im Angebot bei ALDI und EDEKA")
-        #expect(OfferText.hint(markets: []) == nil)
 
         // EDEKA fällt aus: seine Angebote vom letzten Mal bleiben, der Markt ist vermerkt.
         edekaFails.value = true
@@ -261,37 +230,41 @@ struct OfferTests {
         #expect(OfferParser.categoryName(" ") == nil)
     }
 
-    @Test func `each offer is its own item with the catalog icon and is not learned`() throws {
+    @Test func `each offer is its own item in the offers section and is not learned`() throws {
         let persistence = Persistence(.inMemory)
         let actions = ShoppingActions(context: persistence.viewContext)
         let list = actions.createList(named: "Einkauf")
         let offers = try OfferParser.aldi(html: Self.aldiPage(), calendar: calendar)
 
-        // Zwei Angebote zum selben Katalog-Artikel bleiben getrennt.
-        let potatoes = actions.add(offers[0], catalogID: "kartoffeln", to: list)
+        // Kein Abgleich mit dem Katalog: eigener Artikel in der Rubrik „Angebote", Markt im Schlüssel.
+        let potatoes = actions.add(offers[0], to: list)
         #expect(potatoes.name == "Kleine Speisekartoffeln „Drillinge“")
         #expect(potatoes.catalogID == nil)
-        #expect(potatoes.categoryID == "obst-gemuese")
-        #expect(potatoes.customIcon == .catalog("kartoffeln"))
-        let milk = actions.add(offers[2], catalogID: "milch", to: list)
+        #expect(potatoes.categoryID == Catalog.offersCategory.id)
+        #expect(potatoes.customIcon == nil)
+        #expect(Market(itemKey: potatoes.key) == .aldi)
+        #expect(Catalog.bundled.order(ofCategory: Catalog.offersCategory.id) < Catalog.bundled.order(ofCategory: "obst-gemuese"))
+
         // Mit Marke, damit es genau dieses Produkt ist; ALDI-Marken in Großbuchstaben werden lesbar.
+        let milk = actions.add(offers[2], to: list)
         #expect(milk.name == "Milsani Frische Milch")
         let other = Offer(id: "edeka:1", market: .edeka, name: "Weihenstephan Haltbare Milch", brand: nil, detail: nil,
                           price: 99, regularPrice: nil, discount: nil, imageURL: nil, validFrom: nil, validUntil: nil)
-        let secondMilk = actions.add(other, catalogID: "milch", to: list)
-        #expect(milk.key != secondMilk.key)
-        #expect(list.items?.count == 3)
+        let secondMilk = actions.add(other, to: list)
+        #expect(Market(itemKey: secondMilk.key) == .edeka)
 
-        // Heißt das Angebot wie ein Katalog-Artikel, ist es dieser.
-        let avocado = actions.add(offers[1], catalogID: "avocado", to: list)
-        #expect(avocado.key == "avocado")
+        // Auch wenn das Angebot wie ein Katalog-Artikel heißt, bleibt es getrennt von dem auf dem Zettel.
+        let avocadoOnList = actions.add(actions.entry(for: "Avocado", in: list), to: list)
+        let avocadoOffer = actions.add(offers[1], to: list)
+        #expect(avocadoOffer != avocadoOnList)
+        #expect(Market(itemKey: avocadoOnList.key) == nil)
+        #expect(list.items?.count == 5)
 
         // Angebote werden keine Vorschläge.
-        #expect(list.stats?.isEmpty ?? true)
         #expect(!actions.suggestions(for: list).contains { $0.key == potatoes.key })
 
         // Abnehmen geht einzeln.
-        actions.takeBack(actions.entry(for: offers[2], catalogID: "milch", in: list), from: list, entirely: true)
+        actions.takeBack(actions.entry(for: offers[2]), from: list, entirely: true)
         #expect(list.items?.contains(secondMilk) == true)
         #expect(list.items?.contains(milk) == false)
     }

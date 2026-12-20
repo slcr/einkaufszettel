@@ -15,14 +15,9 @@ struct OffersScreen: View {
 
     /// Pro Gerät gemerkt.
     @AppStorage("offersMarket") private var market = Market.aldi
-    /// Beim Öffnen einmal berechnet, wie im Hinzufügen-Sheet.
-    @State private var suggestions: [Entry] = []
     @State private var addCount = 0
     @State private var removeCount = 0
 
-    /// So viele der häufigsten Artikel zählen für „Passt zu deiner Liste".
-    private static let matchDepth = 40
-    private static let matchTitle = "Passt zu deiner Liste"
     private static let otherTitle = "Weitere Angebote"
 
     init(list: ShoppingList) {
@@ -39,15 +34,9 @@ struct OffersScreen: View {
         Dictionary(openItems.map { ($0.key, Int($0.quantity)) }, uniquingKeysWith: +)
     }
 
-    /// Die Rubriken des gewählten Markts in seiner Reihenfolge; davor, was diese Liste oft kauft.
+    /// Die Rubriken des gewählten Markts in seiner Reihenfolge.
     private func sections(of store: OfferStore) -> [(title: String, offers: [Offer])] {
         let offers = store.offers(in: market)
-        let rankByKey = Dictionary(suggestions.prefix(Self.matchDepth).enumerated().map { ($1.key, $0) },
-                                   uniquingKeysWith: min)
-        let matching = offers
-            .compactMap { offer in store.catalogID(for: offer).flatMap { rankByKey[$0] }.map { (offer, $0) } }
-            .sorted { $0.1 < $1.1 }
-            .map(\.0)
         var titles: [String] = []
         var grouped: [String: [Offer]] = [:]
         for offer in offers {
@@ -55,8 +44,7 @@ struct OffersScreen: View {
             if grouped[title] == nil { titles.append(title) }
             grouped[title, default: []].append(offer)
         }
-        let byCategory = titles.map { ($0, grouped[$0] ?? []) }
-        return matching.isEmpty ? byCategory : [(Self.matchTitle, matching)] + byCategory
+        return titles.map { ($0, grouped[$0] ?? []) }
     }
 
     var body: some View {
@@ -84,7 +72,6 @@ struct OffersScreen: View {
         #endif
         .sensoryFeedback(.impact(weight: .light), trigger: addCount)
         .sensoryFeedback(.impact(flexibility: .soft), trigger: removeCount)
-        .onAppear { suggestions = actions.suggestions(for: list) }
     }
 
     private func content(_ store: OfferStore) -> some View {
@@ -199,8 +186,7 @@ struct OffersScreen: View {
     }
 
     private func tile(_ offer: Offer, store: OfferStore, counts: [String: Int], now: Date) -> some View {
-        let catalogID = store.catalogID(for: offer)
-        let entry = actions.entry(for: offer, catalogID: catalogID, in: list)
+        let entry = actions.entry(for: offer)
         let count = counts[entry.key] ?? 0
         return OfferTile(
             offer: offer,
@@ -208,7 +194,7 @@ struct OffersScreen: View {
             count: count,
             now: now,
             add: {
-                let item = actions.add(offer, catalogID: catalogID, to: list)
+                let item = actions.add(offer, to: list)
                 addCount += 1
                 takePhoto(of: offer, for: item)
             },
@@ -450,29 +436,6 @@ enum OfferText {
         }
         return lines.joined(separator: "\n")
     }
-
-    /// Für VoiceOver: der Hinweis in einer Zeile der Liste: „Im Angebot bei EDEKA", „Im Angebot bei ALDI und EDEKA".
-    /// Ohne Preis: das Angebot ist oft eine andere Sorte oder Packung als der Artikel auf der Liste.
-    static func hint(markets: Set<Market>) -> String? {
-        let names = Market.allCases.filter(markets.contains).map(\.shortName)
-        guard !names.isEmpty else { return nil }
-        return "Im Angebot bei " + names.joined(separator: " und ")
-    }
-}
-
-/// Der Angebotshinweis in einer Zeile der Liste: ein Etikett und je Markt ein kleines Abzeichen.
-struct OfferBadge: View {
-    let markets: [Market]
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(markets) { market in
-                MarketBadge(market: market)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(OfferText.hint(markets: Set(markets)) ?? "")
-    }
 }
 
 /// Ein Markt als Mini-Abzeichen in seinen Farben.
@@ -487,6 +450,7 @@ struct MarketBadge: View {
             .padding(.horizontal, 4)
             .frame(height: 15)
             .background(background, in: .rect(cornerRadius: 3))
+            .accessibilityLabel("Angebot bei \(market.shortName)")
     }
 
     private var foreground: Color {

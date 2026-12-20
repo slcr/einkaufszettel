@@ -84,23 +84,17 @@ Stand der Abstimmung: 20.12.2026.
 - Eigene Ansicht „Angebote", nicht im Hinzufügen-Sheet: iPhone über das Listenmenü im Titel, Mac
   über das Etikett unten in der Seitenleiste (⇧⌘A). Oben die Wahl des Markts und der Zeitraum,
   darunter Chips, die zu den Rubriken des Markts springen („Obst & Gemüse", „Molkerei & Käse" …;
-  bei ALDI ohne „Frische-Aktion:"). Vor den Rubriken „Passt zu deiner Liste" (Angebote zu den 40
-  häufigsten Artikeln der offenen Liste). Angebote als Raster großer Kacheln (zwei Spalten auf dem
-  iPhone) mit Produktfoto, Herkunft oder Marke, Name, Packung, Preis, Streichpreis und Rabatt.
+  bei ALDI ohne „Frische-Aktion:"). Angebote als Raster großer Kacheln (zwei Spalten auf dem iPhone)
+  mit Produktfoto, Herkunft oder Marke, Name, Packung, Preis, Streichpreis und Rabatt.
 - Ein Tipp auf eine Kachel setzt genau dieses Produkt auf die offene Liste: ein eigener Artikel mit
-  Marke und Name („St. Albray Weichkäse", nicht „Käse"), das Produktfoto als Bild, Rubrik vom
-  passenden Katalog-Artikel. Jede Kachel ist ihr eigener Artikel, ein zweiter Tipp nimmt nur ihn
-  wieder herunter. Angebots-Artikel zählen nicht für die Vorschläge. Herunterziehen lädt neu.
+  Marke und Name („St. Albray Weichkäse", nicht „Käse") und dem Produktfoto als Bild. Jede Kachel ist
+  ihr eigener Artikel, ein zweiter Tipp nimmt nur ihn wieder herunter. Herunterziehen lädt neu.
+- Angebote bleiben getrennt vom Katalog: kein Abgleich über Namen (aus „Fleischkäse" wurde sonst
+  „Käse"), kein Zusammenlegen mit Artikeln des Zettels, keine Vorschläge. Angebots-Artikel haben den
+  Schlüssel `angebot:<markt>:<name>` und stehen in der Liste in einer eigenen Rubrik „Angebote" ganz
+  oben, rechts ein kleines Abzeichen des Markts (ALDI dunkelblau, EDEKA gelb), kein Preis.
 - Produktfotos kommen aus einem eigenen Zwischenspeicher (Speicher und Platte), verkleinert, und
   blenden kurz ein statt hineinzuspringen.
-- Liste: Nur Artikel aus der Angebotsliste (Name = Name eines gültigen Angebots) tragen rechts ein
-  kleines Abzeichen je Markt (ALDI dunkelblau, EDEKA gelb), kein Etikett, kein Preis. Ein „Milch"
-  vom Zettel bekommt keins, auch wenn es irgendeine Milch im Angebot gibt. Endet das Angebot,
-  verschwindet das Abzeichen.
-- Zuordnung zum Katalog über Name und Aliasse: ganzes Wort oder Grundwort am Wortende
-  („Cherryrispentomaten" → Tomaten), bei Bindestrich nur der letzte Teil („Apfel-Rotkohl" ist kein
-  Apfel). Reine Marken-Aliasse (Alpro, Oatly, Mutti …) zählen nicht. Trifft nicht immer
-  (Fleischsalat → Salat), reicht für einen Hinweis.
 
 ## Katalog und Icons
 

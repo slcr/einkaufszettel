@@ -15,15 +15,10 @@ final class OfferStore {
     private(set) var failedMarkets: Set<Market> = []
     private(set) var isLoading = false
 
-    /// Angebot → Katalog-Artikel, siehe `OfferMatcher`.
-    private var catalogIDs: [String: String] = [:]
-    private var offersByName: [String: [Offer]] = [:]
-
     private let cacheURL: URL?
     private let fetch: @Sendable (URL) async throws -> String
     /// Der ganze Prospekt aus der Schnittstelle der EDEKA-App; `nil`: nur die Bossat-Seite.
     private let edekaApp: (@Sendable (Date) async throws -> [Offer])?
-    private let matcher = OfferMatcher(catalog: .bundled)
     var now: () -> Date = { Date() }
 
     private struct Cache: Codable {
@@ -131,14 +126,6 @@ final class OfferStore {
     private func apply(_ offers: [Offer]) {
         let now = now()
         self.offers = offers.filter { !$0.isOver(at: now) }
-        catalogIDs = [:]
-        offersByName = [:]
-        for offer in self.offers {
-            if let id = matcher.catalogID(forOfferNamed: offer.name) {
-                catalogIDs[offer.id] = id
-            }
-            offersByName[Catalog.normalize(offer.itemName), default: []].append(offer)
-        }
     }
 
     private func save() {
@@ -157,18 +144,5 @@ final class OfferStore {
 
     func offers(in market: Market) -> [Offer] {
         current().filter { $0.market == market }
-    }
-
-    /// Der Katalog-Artikel, zu dem das Angebot passt.
-    func catalogID(for offer: Offer) -> String? {
-        catalogIDs[offer.id]
-    }
-
-    /// Die Märkte, deren gültiges Angebot genau so heißt wie der Artikel – also Artikel, die aus der
-    /// Angebotsliste kamen. Ein „Milch" vom Zettel zählt nicht, nur „Milsani Frische Milch".
-    func markets(forItemNamed name: String) -> Set<Market> {
-        let now = now()
-        let found = offersByName[Catalog.normalize(name)] ?? []
-        return Set(found.filter { !$0.isOver(at: now) }.map(\.market))
     }
 }

@@ -91,74 +91,17 @@ nonisolated struct Offer: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// Ordnet Angebote den Artikeln des Katalogs zu („Kleine Speisekartoffeln" → Kartoffeln).
-///
-/// Ein Katalog-Name oder Alias passt, wenn er als ganzes Wort im Angebot steht oder ein Wort auf ihn
-/// endet: im Deutschen steht das Grundwort hinten („Cherryrispentomaten" sind Tomaten). Bei
-/// Bindestrich-Wörtern zählt nur der letzte Teil („Apfel-Rotkohl" ist Rotkohl, kein Apfel). Ganze
-/// Wörter schlagen Wortenden, längere Begriffe kürzere. Das trifft nicht immer (Fleischsalat ist
-/// kein Salat), reicht aber für einen Hinweis.
-nonisolated struct OfferMatcher: Sendable {
-    private struct Term: Sendable {
-        let words: [String]
-        let catalogID: String
+extension Market {
+    /// Schlüssel eines Artikels aus der Angebotsliste: `angebot:<markt>:<normalisierter Name>`.
+    /// Er trennt ihn von gleichnamigen Artikeln des Zettels und merkt sich den Markt.
+    func itemKey(for name: String) -> String {
+        "angebot:\(rawValue):" + Catalog.normalize(name)
     }
 
-    private let terms: [Term]
-
-    /// Aliasse, die nur eine Marke nennen: „Alpro" ist im Katalog Hafermilch, im Angebot aber oft
-    /// Soja-Joghurt, „Mutti" sind dort auch Tomatenmark und Pesto.
-    static let brandAliases: Set<String> = ["alpro", "oatly", "barista", "mutti", "zewa", "tempo", "tempos", "nimm2"]
-
-    init(catalog: Catalog) {
-        terms = catalog.items.flatMap { item in
-            ([item.name] + item.aliases).map { Term(words: Self.words(in: $0), catalogID: item.id) }
-        }
-        .filter { !$0.words.isEmpty && !($0.words.count == 1 && Self.brandAliases.contains($0.words[0])) }
-    }
-
-    func catalogID(forOfferNamed name: String) -> String? {
-        let words = Self.words(in: name)
-        let heads = Self.heads(in: name)
-        guard !words.isEmpty else { return nil }
-        let text = " " + words.joined(separator: " ") + " "
-        var best: (score: Int, id: String)?
-        for term in terms {
-            let length = term.words.joined(separator: " ").count
-            let score: Int?
-            if term.words.count > 1 {
-                score = text.contains(" " + term.words.joined(separator: " ") + " ") ? 2000 + length : nil
-            } else {
-                let word = term.words[0]
-                if heads.contains(word) {
-                    score = 1000 + length
-                } else if word.count >= 4, heads.contains(where: { $0.hasSuffix(word) }) {
-                    score = length
-                } else {
-                    score = nil
-                }
-            }
-            if let score, score > best?.score ?? -1 { best = (score, term.catalogID) }
-        }
-        return best?.id
-    }
-
-    /// Alle Wörter, normalisiert wie im Katalog.
-    static func words(in text: String) -> [String] {
-        Catalog.normalize(text)
-            .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
-            .map(String.init)
-    }
-
-    /// Die Wörter, die das Angebot benennen: bei „Apfel-Rotkohl" nur „rotkohl".
-    private static func heads(in text: String) -> [String] {
-        Catalog.normalize(text)
-            .split(whereSeparator: { $0.isWhitespace || $0 == "/" })
-            .compactMap { chunk in
-                chunk.split(whereSeparator: { $0 == "-" }).last.flatMap { last in
-                    let word = String(last.filter { $0.isLetter || $0.isNumber })
-                    return word.isEmpty ? nil : word
-                }
-            }
+    /// Der Markt eines Artikels aus der Angebotsliste, sonst `nil`.
+    init?(itemKey key: String) {
+        let parts = key.split(separator: ":", maxSplits: 2)
+        guard parts.count == 3, parts[0] == "angebot", let market = Market(rawValue: String(parts[1])) else { return nil }
+        self = market
     }
 }

@@ -6,7 +6,6 @@ import SwiftUI
 struct ListScreen: View {
     @ObservedObject var list: ShoppingList
     @Environment(\.managedObjectContext) private var context
-    @Environment(OfferStore.self) private var offerStore: OfferStore?
     @FetchRequest private var items: FetchedResults<ListItem>
 
     @State private var isAdding = false
@@ -121,7 +120,7 @@ struct ListScreen: View {
             ForEach(sections, id: \.category.id) { section in
                 Section {
                     ForEach(section.items) { item in
-                        ItemRow(item: item, offerMarkets: offerMarkets(for: item)) {
+                        ItemRow(item: item) {
                             actions.toggleDone(item)
                             checkCount += 1
                         }
@@ -170,13 +169,6 @@ struct ListScreen: View {
     }
     #endif
 
-    /// Gibt es den offenen Artikel gerade im Angebot, nennt die Zeile den Markt.
-    private func offerMarkets(for item: ListItem) -> [Market] {
-        guard !item.isDone, let offerStore else { return [] }
-        let markets = offerStore.markets(forItemNamed: item.name)
-        return Market.allCases.filter(markets.contains)
-    }
-
     private func tidyUp() {
         withAnimation(.snappy) { _ = actions.tidyUp(list) }
     }
@@ -185,9 +177,6 @@ struct ListScreen: View {
 /// Eine Zeile der Liste. Die ganze Zeile ist die Schaltfläche zum Abhaken.
 private struct ItemRow: View {
     @ObservedObject var item: ListItem
-    /// Der Markt, wenn es den Artikel gerade im Angebot gibt.
-    /// Ohne Preis: das Angebot ist oft eine andere Sorte oder Packung als der Artikel auf der Liste.
-    let offerMarkets: [Market]
     let toggle: () -> Void
 
     var body: some View {
@@ -212,8 +201,10 @@ private struct ItemRow: View {
                     }
                 }
                 Spacer(minLength: 8)
-                if !offerMarkets.isEmpty {
-                    OfferBadge(markets: offerMarkets)
+                // Artikel aus der Angebotsliste nennen ihren Markt, ohne Preis.
+                if let market = Market(itemKey: item.key) {
+                    MarketBadge(market: market)
+                        .opacity(item.isDone ? 0.4 : 1)
                 }
                 if item.quantity > 1 {
                     Text(verbatim: "\(item.quantity)×")
