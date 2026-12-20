@@ -223,7 +223,8 @@ private struct ItemRow: View {
                 }
             }
             .contentShape(.rect)
-            // Die Trennlinie läuft bis an den rechten Rand der Karte.
+            // Die Trennlinie läuft von Rand zu Rand der Karte.
+            .alignmentGuide(.listRowSeparatorLeading) { _ in -20 }
             .alignmentGuide(.listRowSeparatorTrailing) { $0.width + 20 }
         }
         .buttonStyle(.plain)
