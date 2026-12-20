@@ -54,8 +54,8 @@ final class OfferStore {
 
     nonisolated static var defaultCacheURL: URL? {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
-            // Neuer Name, wenn sich das Format ändert (2: mit Rubrik).
-            .appending(path: "Angebote-2.json")
+            // Neuer Name, wenn sich das Format ändert (3: mit Rubrik und Herkunft).
+            .appending(path: "Angebote-3.json")
     }
 
     @concurrent
@@ -140,7 +140,7 @@ final class OfferStore {
                 catalogIDs[offer.id] = id
                 offersByCatalogID[id, default: []].append(offer)
             }
-            offersByName[Catalog.normalize(offer.name), default: []].append(offer)
+            offersByName[Catalog.normalize(offer.itemName), default: []].append(offer)
         }
     }
 

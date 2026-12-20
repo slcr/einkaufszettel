@@ -54,6 +54,21 @@ nonisolated struct Offer: Codable, Hashable, Identifiable, Sendable {
     let validUntil: Date?
     /// Die Rubrik des Markts („Obst & Gemüse", „Molkerei & Käse"); fehlt bei der Bossat-Seite.
     var category: String? = nil
+    /// Herkunft bei Obst und Gemüse („Frankreich"); nur aus der EDEKA-App.
+    var origin: String? = nil
+
+    /// Die Marke lesbar: ALDI schreibt sie in Großbuchstaben („BÄRENMARKE"), kurze wie „EDEKA" bleiben.
+    var displayBrand: String? {
+        brand.map { $0 == $0.uppercased() && $0.count > 5 ? $0.localizedCapitalized : $0 }
+    }
+
+    /// Der Name auf der Liste, mit Marke, damit es genau dieses Produkt ist („St. Albray Weichkäse").
+    var itemName: String {
+        guard let brand = displayBrand,
+              !Catalog.normalize(name).contains(Catalog.normalize(brand))
+        else { return name }
+        return "\(brand) \(name)"
+    }
 
     func isOver(at now: Date) -> Bool {
         validUntil.map { $0 < now } ?? false

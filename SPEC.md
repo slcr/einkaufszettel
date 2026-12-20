@@ -87,10 +87,12 @@ Stand der Abstimmung: 20.12.2026.
   bei ALDI ohne „Frische-Aktion:"). Vor den Rubriken „Passt zu deiner Liste" (Angebote zu den 40
   häufigsten Artikeln der offenen Liste). Angebote als Raster großer Kacheln (zwei Spalten auf dem
   iPhone) mit Produktfoto, Herkunft oder Marke, Name, Packung, Preis, Streichpreis und Rabatt.
-- Ein Tipp auf eine Kachel setzt den passenden Katalog-Artikel auf die offene Liste, ohne Treffer
-  einen Freitext-Artikel mit dem Namen des Angebots; ein weiterer nimmt ihn herunter, die Zahl oben
-  rechts zählt hoch. Heißt das Angebot anders als der Artikel, steht es in der Notiz. Herunterziehen
-  lädt neu.
+- Ein Tipp auf eine Kachel setzt genau dieses Produkt auf die offene Liste: ein eigener Artikel mit
+  Marke und Name („St. Albray Weichkäse", nicht „Käse"), das Produktfoto als Bild, Rubrik vom
+  passenden Katalog-Artikel. Jede Kachel ist ihr eigener Artikel, ein zweiter Tipp nimmt nur ihn
+  wieder herunter. Angebots-Artikel zählen nicht für die Vorschläge. Herunterziehen lädt neu.
+- Produktfotos kommen aus einem eigenen Zwischenspeicher (Speicher und Platte), verkleinert, und
+  blenden kurz ein statt hineinzuspringen.
 - Liste: Gibt es einen offenen Artikel im Angebot, stehen rechts ein rotes Etikett und je Markt ein
   kleines Abzeichen (ALDI dunkelblau, EDEKA gelb). Kein Preis: das Angebot ist oft eine andere Sorte
   oder Packung als der Artikel.

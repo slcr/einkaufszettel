@@ -3,24 +3,23 @@ import CoreData
 // Liegt bei den Angeboten, nicht in `ShoppingActions.swift`: das Widget übersetzt das Modell mit,
 // kennt aber keine Angebote.
 extension ShoppingActions {
-    /// Der Eintrag, den ein Angebot auf die Liste setzt: der passende Katalog-Artikel, sonst ein
-    /// Freitext-Artikel mit dem Namen des Angebots.
+    /// Der Artikel, den ein Angebot auf die Liste setzt. Jedes Angebot ist ein eigener Artikel mit
+    /// seinem Namen samt Marke („St. Albray Weichkäse"), damit sich zwei Milch-Angebote einzeln wählen
+    /// lassen. Kategorie und Icon kommen vom passenden Katalog-Artikel. Heißt das Angebot genau wie
+    /// ein Katalog-Artikel („Avocado"), ist es dieser.
     func entry(for offer: Offer, catalogID: String?, in list: ShoppingList) -> Entry {
-        let name = catalogID.flatMap { catalog.item(id: $0)?.name } ?? offer.name
-        return entry(for: name, in: list)
+        if let item = catalog.match(offer.itemName) { return entry(for: item.name, in: list) }
+        let entry = entry(for: offer.itemName, in: list)
+        // Hat die Liste für den Namen schon Kategorie oder Bild gelernt, gilt das.
+        guard entry.icon == nil, entry.categoryID == Catalog.fallbackCategoryID,
+              let catalogID, let item = catalog.item(id: catalogID)
+        else { return entry }
+        return Entry(key: entry.key, name: entry.name, catalogID: nil, categoryID: item.category, icon: .catalog(item.id))
     }
 
-    /// Setzt das Angebot auf die Liste. Heißt der Artikel anders als das Angebot, steht das Angebot
-    /// in der Notiz („Kartoffeln" mit „Kleine Speisekartoffeln „Drillinge""), sofern die noch leer ist.
-    /// Markt und Preis zeigt die Liste selbst, solange das Angebot gilt.
+    /// Setzt das Angebot auf die Liste, ohne es als Vorschlag zu lernen.
     @discardableResult
     func add(_ offer: Offer, catalogID: String?, to list: ShoppingList) -> ListItem {
-        let entry = entry(for: offer, catalogID: catalogID, in: list)
-        let item = add(entry, to: list)
-        if item.note.isEmpty, Catalog.normalize(offer.name) != Catalog.normalize(item.name) {
-            item.note = offer.name
-            context.saveIfNeeded()
-        }
-        return item
+        add(entry(for: offer, catalogID: catalogID, in: list), to: list, learns: false)
     }
 }

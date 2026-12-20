@@ -218,7 +218,9 @@ struct OfferTests {
         #expect(result.totalCount == 498)
         #expect(result.offers.count == 2)
         #expect(result.offers[1].name == "Kartoffeln Drillinge")
-        #expect(result.offers[1].brand == "Frankreich · EDEKA Herzstücke")
+        #expect(result.offers[1].origin == "Frankreich")
+        #expect(result.offers[1].brand == "EDEKA Herzstücke")
+        #expect(result.offers[1].itemName == "EDEKA Herzstücke Kartoffeln Drillinge")
         let salad = try #require(result.offers.first)
         #expect(salad.id == "edeka:6525461")
         #expect(salad.name == "Feldsalat")
@@ -256,26 +258,39 @@ struct OfferTests {
         #expect(OfferParser.categoryName(" ") == nil)
     }
 
-    @Test func `adding an offer puts the catalog item on the list with the offer as note`() throws {
+    @Test func `each offer is its own item with the catalog icon and is not learned`() throws {
         let persistence = Persistence(.inMemory)
         let actions = ShoppingActions(context: persistence.viewContext)
         let list = actions.createList(named: "Einkauf")
         let offers = try OfferParser.aldi(html: Self.aldiPage(), calendar: calendar)
 
+        // Zwei Angebote zum selben Katalog-Artikel bleiben getrennt.
         let potatoes = actions.add(offers[0], catalogID: "kartoffeln", to: list)
-        #expect(potatoes.key == "kartoffeln")
-        #expect(potatoes.name == "Kartoffeln")
-        #expect(potatoes.note == "Kleine Speisekartoffeln „Drillinge“")
+        #expect(potatoes.name == "Kleine Speisekartoffeln „Drillinge“")
+        #expect(potatoes.catalogID == nil)
+        #expect(potatoes.categoryID == "obst-gemuese")
+        #expect(potatoes.customIcon == .catalog("kartoffeln"))
+        let milk = actions.add(offers[2], catalogID: "milch", to: list)
+        // Mit Marke, damit es genau dieses Produkt ist; ALDI-Marken in Großbuchstaben werden lesbar.
+        #expect(milk.name == "Milsani Frische Milch")
+        let other = Offer(id: "edeka:1", market: .edeka, name: "Weihenstephan Haltbare Milch", brand: nil, detail: nil,
+                          price: 99, regularPrice: nil, discount: nil, imageURL: nil, validFrom: nil, validUntil: nil)
+        let secondMilk = actions.add(other, catalogID: "milch", to: list)
+        #expect(milk.key != secondMilk.key)
+        #expect(list.items?.count == 3)
 
-        // Gleicher Name: keine Notiz.
+        // Heißt das Angebot wie ein Katalog-Artikel, ist es dieser.
         let avocado = actions.add(offers[1], catalogID: "avocado", to: list)
-        #expect(avocado.note.isEmpty)
+        #expect(avocado.key == "avocado")
 
-        // Ohne Katalog-Treffer wird das Angebot ein Freitext-Artikel.
-        let edeka = try OfferParser.edeka(html: Self.edekaPage, calendar: calendar)
-        let cevapcici = actions.add(edeka[0], catalogID: nil, to: list)
-        #expect(cevapcici.key == Catalog.freeTextKey("Cevapcici"))
-        #expect(cevapcici.note.isEmpty)
+        // Angebote werden keine Vorschläge.
+        #expect(list.stats?.isEmpty ?? true)
+        #expect(!actions.suggestions(for: list).contains { $0.key == potatoes.key })
+
+        // Abnehmen geht einzeln.
+        actions.takeBack(actions.entry(for: offers[2], catalogID: "milch", in: list), from: list, entirely: true)
+        #expect(list.items?.contains(secondMilk) == true)
+        #expect(list.items?.contains(milk) == false)
     }
 }
 

@@ -123,11 +123,13 @@ nonisolated enum EdekaAppAPI {
                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .filter { !$0.isEmpty }
             guard let name = parts.last else { return nil }
+            let origin = parts.count > 1 && countries.contains(parts[0]) ? parts[0] : nil
+            let brands = parts.dropLast().dropFirst(origin == nil ? 0 : 1)
             return Offer(
                 id: "edeka:\(item.id)",
                 market: .edeka,
                 name: name,
-                brand: parts.count > 1 ? parts.dropLast().joined(separator: " · ") : nil,
+                brand: brands.isEmpty ? nil : brands.joined(separator: " · "),
                 detail: detail.isEmpty ? nil : detail,
                 price: Int((price.rawValue * 100).rounded()),
                 regularPrice: nil,
@@ -135,11 +137,20 @@ nonisolated enum EdekaAppAPI {
                 imageURL: item.image?.imageUrl.flatMap(URL.init(string:)),
                 validFrom: from,
                 validUntil: until,
-                category: item.category?.name
+                category: item.category?.name,
+                origin: origin
             )
         }
         return (offers, response.totalCount)
     }
+
+    /// Herkunftsländer, mit denen EDEKA Obst und Gemüse betitelt („Peru - Kulturheidelbeeren").
+    private static let countries: Set<String> = [
+        "Deutschland", "Niederlande", "Belgien", "Frankreich", "Italien", "Spanien", "Portugal", "Griechenland",
+        "Österreich", "Polen", "Türkei", "Marokko", "Tunesien", "Ägypten", "Israel", "Südafrika", "Kenia",
+        "Peru", "Chile", "Argentinien", "Brasilien", "Kolumbien", "Ecuador", "Costa Rica", "Mexiko",
+        "Dominikanische Republik", "Honduras", "Indien", "Neuseeland", "EU", "Nicht-EU",
+    ]
 
     private static func day(_ text: String, calendar: Calendar) -> Date? {
         let parts = text.split(separator: "-").compactMap { Int($0) }

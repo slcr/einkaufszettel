@@ -38,6 +38,11 @@ nonisolated enum PhotoIcon {
         return icon.flatMap(png)
     }
 
+    /// Ein Produktfoto, das schon freigestellt ist (Angebote der Märkte): ganz und mittig, ohne Vision.
+    static func product(_ image: CGImage) -> Data? {
+        centered(image).flatMap(png)
+    }
+
     /// Das Motiv ohne Hintergrund, auf seine Ausdehnung beschnitten. `nil`, wenn es keines gibt
     /// oder das Gerät nicht freistellen kann (der Simulator etwa).
     private static func subject(in photo: CGImage) -> CGImage? {

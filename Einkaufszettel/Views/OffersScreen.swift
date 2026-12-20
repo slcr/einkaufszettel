@@ -1,3 +1,4 @@
+import ImageIO
 import CoreData
 import SwiftUI
 
@@ -174,6 +175,18 @@ struct OffersScreen: View {
         .background(.ultraThinMaterial)
     }
 
+    /// Das Produktfoto wird das Bild des Artikels, damit auf der Liste genau dieses Produkt steht.
+    /// Bis es geladen ist, zeigt der Artikel das Icon des passenden Katalog-Artikels.
+    private func takePhoto(of offer: Offer, for item: ListItem) {
+        guard item.catalogID == nil, item.photo == nil, let url = offer.imageURL else { return }
+        Task {
+            guard let image = await OfferImageCache.load(url), let png = PhotoIcon.product(image),
+                  !item.isDeleted, item.photo == nil
+            else { return }
+            actions.setIcon(.photo(png), for: item)
+        }
+    }
+
     private func empty(_ store: OfferStore) -> some View {
         ContentUnavailableView {
             Label("Keine Angebote", systemImage: "tag")
@@ -195,12 +208,9 @@ struct OffersScreen: View {
             count: count,
             now: now,
             add: {
-                if count > 0 {
-                    actions.add(entry, to: list)
-                } else {
-                    actions.add(offer, catalogID: catalogID, to: list)
-                }
+                let item = actions.add(offer, catalogID: catalogID, to: list)
                 addCount += 1
+                takePhoto(of: offer, for: item)
             },
             remove: {
                 actions.takeBack(entry, from: list, entirely: true)
@@ -314,9 +324,10 @@ private struct OfferTile: View {
         .animation(.snappy(duration: 0.2), value: count)
     }
 
-    /// ALDI schreibt Marken in Großbuchstaben („BÄRENMARKE"); EDEKA nennt Herkunft und Marke normal.
+    /// Herkunft und Marke über dem Namen („Frankreich · EDEKA Herzstücke").
     private var brand: String? {
-        offer.brand.map { $0 == $0.uppercased() ? $0.localizedCapitalized : $0 }
+        let parts = [offer.origin, offer.displayBrand].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private var accessibilityText: String {
@@ -326,20 +337,88 @@ private struct OfferTile: View {
     }
 }
 
-/// Das Produktfoto des Markts; bis es geladen ist oder wenn es fehlt, das Bild des Artikels.
+/// Das Produktfoto des Markts. Bis es da ist, bleibt die Fläche ruhig leer und das Foto blendet kurz
+/// ein; ein schon geladenes steht sofort da. Nur wenn es kein Foto gibt, zeigt die Kachel das Bild des
+/// Artikels.
 private struct OfferImage<Fallback: View>: View {
     let url: URL?
     @ViewBuilder let fallback: () -> Fallback
 
+    @State private var image: CGImage?
+    @State private var failed = false
+
+    init(url: URL?, @ViewBuilder fallback: @escaping () -> Fallback) {
+        self.url = url
+        self.fallback = fallback
+        _image = State(initialValue: url.flatMap(OfferImageCache.cached))
+    }
+
     var body: some View {
-        AsyncImage(url: url) { phase in
-            if let image = phase.image {
-                image.resizable().scaledToFit()
-            } else {
+        ZStack {
+            if let image {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .scaledToFit()
+                    .transition(.opacity)
+            } else if failed || url == nil {
                 fallback()
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityHidden(true)
+        .task(id: url) {
+            guard image == nil, let url else { return }
+            if let loaded = await OfferImageCache.load(url) {
+                withAnimation(.easeOut(duration: 0.18)) { image = loaded }
+            } else {
+                failed = true
+            }
+        }
+    }
+}
+
+/// Die Produktfotos der Angebote, verkleinert auf Kachelgröße. Im Speicher für die Sitzung, auf der
+/// Platte über den eigenen URL-Cache, damit sie beim nächsten Öffnen nicht neu geladen werden.
+enum OfferImageCache {
+    /// Längste Kante in Pixeln: die Kachel ist 130 Punkt hoch, bei dreifacher Auflösung knapp 400.
+    nonisolated private static let maxPixelSize = 420
+    private static let memory: NSCache<NSURL, CGImage> = {
+        let cache = NSCache<NSURL, CGImage>()
+        cache.countLimit = 600
+        return cache
+    }()
+    nonisolated private static let session: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.urlCache = URLCache(memoryCapacity: 8 << 20, diskCapacity: 150 << 20,
+                                          directory: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)
+                                              .first?.appending(path: "Angebotsbilder"))
+        configuration.requestCachePolicy = .returnCacheDataElseLoad
+        return URLSession(configuration: configuration)
+    }()
+
+    static func cached(_ url: URL) -> CGImage? {
+        memory.object(forKey: url as NSURL)
+    }
+
+    static func load(_ url: URL) async -> CGImage? {
+        if let hit = cached(url) { return hit }
+        guard let image = await download(url) else { return nil }
+        memory.setObject(image, forKey: url as NSURL)
+        return image
+    }
+
+    @concurrent
+    nonisolated private static func download(_ url: URL) async -> CGImage? {
+        guard let (data, _) = try? await session.data(from: url),
+              let source = CGImageSourceCreateWithData(data as CFData, nil)
+        else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 }
 

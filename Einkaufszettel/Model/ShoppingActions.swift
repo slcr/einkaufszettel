@@ -154,8 +154,9 @@ struct ShoppingActions {
 
     /// Setzt den Eintrag auf die Liste. Steht er schon offen darauf, erhöht sich nur die Anzahl.
     /// Als „hinzugefügt" (für die Häufigkeit) zählt nur ein neuer oder wieder geöffneter Artikel.
+    /// Ohne `learns` merkt sich die Liste nichts: Angebote sollen keine Vorschläge werden.
     @discardableResult
-    func add(_ entry: Entry, to list: ShoppingList, quantity: Int = 1) -> ListItem {
+    func add(_ entry: Entry, to list: ShoppingList, quantity: Int = 1, learns: Bool = true) -> ListItem {
         let item: ListItem
         if let existing = self.item(for: entry.key, in: list) {
             item = existing
@@ -165,7 +166,7 @@ struct ShoppingActions {
                 existing.quantity = Int32(clamped(quantity))
                 existing.note = ""
                 existing.addedAt = now()
-                bump(entry, in: list)
+                if learns { bump(entry, in: list) }
             } else {
                 existing.quantity = Int32(clamped(Int(existing.quantity) + quantity))
             }
@@ -181,7 +182,7 @@ struct ShoppingActions {
             item.quantity = Int32(clamped(quantity))
             item.addedAt = now()
             item.list = list
-            bump(entry, in: list)
+            if learns { bump(entry, in: list) }
         }
         context.saveIfNeeded()
         return item
