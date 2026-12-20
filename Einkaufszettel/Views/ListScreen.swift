@@ -125,6 +125,7 @@ struct ListScreen: View {
                             actions.toggleDone(item)
                             checkCount += 1
                         }
+                        .listRowInsets(.vertical, 6)
                         .swipeActions(edge: .trailing) {
                             Button("Löschen", systemImage: "trash", role: .destructive) { actions.delete(item) }
                         }
@@ -221,8 +222,9 @@ private struct ItemRow: View {
                         .foregroundStyle(item.isDone ? .secondary : .primary)
                 }
             }
-            .padding(.vertical, 2)
             .contentShape(.rect)
+            // Die Trennlinie läuft bis an den rechten Rand der Karte.
+            .alignmentGuide(.listRowSeparatorTrailing) { $0.width + 20 }
         }
         .buttonStyle(.plain)
         .accessibilityValue(item.isDone ? "abgehakt" : "offen")
