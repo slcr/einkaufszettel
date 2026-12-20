@@ -1,0 +1,6 @@
+// Einstellungen der App, die nicht in project.yml stehen.
+//
+// Zugangsdaten liegen in Secrets.xcconfig daneben; die Datei ist nicht eingecheckt (siehe
+// Secrets.example.xcconfig). Fehlt sie, baut die App trotzdem und liest die EDEKA-Angebote
+// von der Bossat-Seite statt aus der Schnittstelle der EDEKA-App.
+#include? "Secrets.xcconfig"

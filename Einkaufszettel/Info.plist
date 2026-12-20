@@ -14,6 +14,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>EdekaClientID</key>
+	<string>$(EDEKA_CLIENT_ID)</string>
+	<key>EdekaClientSecret</key>
+	<string>$(EDEKA_CLIENT_SECRET)</string>
 	<key>CKSharingSupported</key>
 	<true/>
 	<key>UIBackgroundModes</key>

@@ -16,6 +16,8 @@ struct EinkaufszettelApp: App {
     private let sharing: ListSharing?
     /// Ebenfalls nur im echten Betrieb: Tests und Demo sollen kein Home Assistant ansprechen.
     private let homeAssistant: HomeAssistantSync?
+    /// Tests gehen nicht ins Netz; die Demo lädt die echten Angebote, merkt sie sich aber nicht.
+    private let offers: OfferStore?
 
     init() {
         let arguments = ProcessInfo.processInfo.arguments
@@ -30,6 +32,7 @@ struct EinkaufszettelApp: App {
             persistence = Persistence(.inMemory)
             sharing = nil
             homeAssistant = nil
+            offers = isTesting ? nil : OfferStore(cacheURL: nil)
             #if DEBUG
             if demo { DemoData.fill(persistence.viewContext) }
             #endif
@@ -38,6 +41,7 @@ struct EinkaufszettelApp: App {
             // Ohne iCloud-Berechtigung (z. B. per Sideloadly installiert) gibt es nichts zu teilen.
             sharing = persistence.isCloudEnabled ? ListSharing(persistence: persistence) : nil
             homeAssistant = HomeAssistantSync(persistence: persistence)
+            offers = OfferStore()
         }
         Persistence.active = persistence
         // Macht Siri die Artikelnamen bekannt, damit „Milch auf den Einkaufszettel" in einem Satz geht.
@@ -50,6 +54,7 @@ struct EinkaufszettelApp: App {
                 .environment(\.managedObjectContext, persistence.viewContext)
                 .environment(sharing)
                 .environment(homeAssistant)
+                .environment(offers)
                 .preferredColorScheme(.light)
         }
         #if os(macOS)

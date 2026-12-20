@@ -12,12 +12,16 @@ settings:
     SWIFT_VERSION: "6.0"
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
-    MARKETING_VERSION: "0.2"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "0.3"
+    CURRENT_PROJECT_VERSION: "3"
 targets:
   Einkaufszettel:
     type: application
     supportedDestinations: [iOS, macOS]
+    # Bindet Config/Secrets.xcconfig ein, falls vorhanden (Zugangsdaten, nicht eingecheckt).
+    configFiles:
+      Debug: Config/Einkaufszettel.xcconfig
+      Release: Config/Einkaufszettel.xcconfig
     sources:
       - path: Einkaufszettel
         excludes: ["Info.plist", "*.entitlements"]

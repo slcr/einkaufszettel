@@ -64,6 +64,41 @@ Stand der Abstimmung: 20.12.2026.
   nicht, wird es ein quadratischer Ausschnitt mit runden Ecken. Die Liste merkt sich das Bild wie
   die Kategorie und teilt es mit. Kein Emoji.
 
+## Angebote
+
+- Die Angebote der Woche von ALDI Nord und EDEKA Bossat, gelesen aus den öffentlichen
+  Angebotsseiten (`Einkaufszettel/Offers`). Es gibt keine offizielle Schnittstelle: Baut ein Markt
+  seine Seite um, bleibt seine Angebotsliste leer, der Rest der App merkt nichts.
+  - ALDI: die Daten der Seite (`__NEXT_DATA__`) samt Zeitraum je Aktion. Aktionen, in denen die
+    meisten Artikel keinen Grundpreis haben (Mode, Bad, Küche), fallen weg.
+  - EDEKA Bossat: der ganze Prospekt (gut 200 Angebote) aus der Schnittstelle der EDEKA-App, für den
+    Markt Bad Bentheim (GLN 4313708011176, steht als `market_gln` im Quelltext von
+    edeka.de/maerkte/071117). Die Anmeldung nutzt die Zugangsdaten aus der Android-App von EDEKA
+    (gefunden von github.com/ByteSizedMarius/edekompile); sie weisen die App aus, keinen Kunden.
+    Inoffiziell: tauscht EDEKA sie aus, nimmt die App die Kacheln auf `edeka-bossat.de/angebote/`
+    (rund 70 Angebote). Ochtrup hat denselben Prospekt; der Trinkgut-Prospekt interessiert nicht.
+    Titel wie „Frankreich - EDEKA Herzstücke - Kartoffeln Drillinge" werden zu Name und Zeile darüber.
+- Die App lädt beim Start und beim Zurückkehren, höchstens alle sechs Stunden und mindestens einmal
+  am Tag, und speichert nur auf dem Gerät (Caches, nicht iCloud). Fällt ein Markt aus, bleiben
+  seine letzten Angebote stehen, solange sie gelten.
+- Eigene Ansicht „Angebote", nicht im Hinzufügen-Sheet: iPhone über das Listenmenü im Titel, Mac
+  über das Etikett unten in der Seitenleiste (⇧⌘A). Oben die Wahl des Markts und der Zeitraum,
+  darunter Chips, die zu den Rubriken des Markts springen („Obst & Gemüse", „Molkerei & Käse" …;
+  bei ALDI ohne „Frische-Aktion:"). Vor den Rubriken „Passt zu deiner Liste" (Angebote zu den 40
+  häufigsten Artikeln der offenen Liste). Angebote als Raster großer Kacheln (zwei Spalten auf dem
+  iPhone) mit Produktfoto, Herkunft oder Marke, Name, Packung, Preis, Streichpreis und Rabatt.
+- Ein Tipp auf eine Kachel setzt den passenden Katalog-Artikel auf die offene Liste, ohne Treffer
+  einen Freitext-Artikel mit dem Namen des Angebots; ein weiterer nimmt ihn herunter, die Zahl oben
+  rechts zählt hoch. Heißt das Angebot anders als der Artikel, steht es in der Notiz. Herunterziehen
+  lädt neu.
+- Liste: Gibt es einen offenen Artikel im Angebot, stehen rechts ein rotes Etikett und je Markt ein
+  kleines Abzeichen (ALDI dunkelblau, EDEKA gelb). Kein Preis: das Angebot ist oft eine andere Sorte
+  oder Packung als der Artikel.
+- Zuordnung zum Katalog über Name und Aliasse: ganzes Wort oder Grundwort am Wortende
+  („Cherryrispentomaten" → Tomaten), bei Bindestrich nur der letzte Teil („Apfel-Rotkohl" ist kein
+  Apfel). Reine Marken-Aliasse (Alpro, Oatly, Mutti …) zählen nicht. Trifft nicht immer
+  (Fleischsalat → Salat), reicht für einen Hinweis.
+
 ## Katalog und Icons
 
 - Startkatalog aus der PON-Häufig-Liste plus Nachtrag (157 Artikel), in der App gebündelt
@@ -158,8 +193,8 @@ Prompts fest, `schneiden.py` schneidet zu). Bogen 11 ist der Nachtrag; eine Zell
 
 - v2: Apple Watch, Kundenkarten (statische Karten scannen und als Barcode zeigen; der Code der
   EDEKA-App läuft nach 60 Minuten ab und geht nicht).
-- Nie: Payback-Punkte und Coupons (keine API, Bot-Schutz, AGB), Angebote in der App (nur
-  inoffizielle, brüchige Schnittstellen), Rezepte, Preise, Einheiten, Dark Mode.
+- Nie: Payback-Punkte und Coupons (keine API, Bot-Schutz, AGB), Rezepte, Einheiten, Dark Mode.
+  Preise nur als Angebotshinweis, nicht als eigenes Feld der Artikel.
 
 ## Offene Prüfpunkte
 

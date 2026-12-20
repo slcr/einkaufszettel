@@ -1,0 +1,429 @@
+import CoreData
+import SwiftUI
+
+/// Die Angebote der Woche, erreichbar über das Hauptmenü (iPhone: Listenmenü im Titel, Mac:
+/// Seitenleiste). Oben wählt man den Markt, darunter stehen die Angebote nach den Rubriken des
+/// Markts als Raster großer Kacheln; die Chips springen zur Rubrik. Ein Tipp auf eine Kachel setzt
+/// den Artikel auf die gerade offene Liste, der nächste nimmt ihn wieder herunter.
+struct OffersScreen: View {
+    @ObservedObject var list: ShoppingList
+    @Environment(\.managedObjectContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @Environment(OfferStore.self) private var store: OfferStore?
+    @FetchRequest private var openItems: FetchedResults<ListItem>
+
+    /// Pro Gerät gemerkt.
+    @AppStorage("offersMarket") private var market = Market.aldi
+    /// Beim Öffnen einmal berechnet, wie im Hinzufügen-Sheet.
+    @State private var suggestions: [Entry] = []
+    @State private var addCount = 0
+    @State private var removeCount = 0
+
+    /// So viele der häufigsten Artikel zählen für „Passt zu deiner Liste".
+    private static let matchDepth = 40
+    private static let matchTitle = "Passt zu deiner Liste"
+    private static let otherTitle = "Weitere Angebote"
+
+    init(list: ShoppingList) {
+        self.list = list
+        _openItems = FetchRequest(
+            sortDescriptors: [SortDescriptor(\ListItem.name)],
+            predicate: NSPredicate(format: "list == %@ AND isDone == NO", list)
+        )
+    }
+
+    private var actions: ShoppingActions { ShoppingActions(context: context) }
+
+    private var counts: [String: Int] {
+        Dictionary(openItems.map { ($0.key, Int($0.quantity)) }, uniquingKeysWith: +)
+    }
+
+    /// Die Rubriken des gewählten Markts in seiner Reihenfolge; davor, was diese Liste oft kauft.
+    private func sections(of store: OfferStore) -> [(title: String, offers: [Offer])] {
+        let offers = store.offers(in: market)
+        let rankByKey = Dictionary(suggestions.prefix(Self.matchDepth).enumerated().map { ($1.key, $0) },
+                                   uniquingKeysWith: min)
+        let matching = offers
+            .compactMap { offer in store.catalogID(for: offer).flatMap { rankByKey[$0] }.map { (offer, $0) } }
+            .sorted { $0.1 < $1.1 }
+            .map(\.0)
+        var titles: [String] = []
+        var grouped: [String: [Offer]] = [:]
+        for offer in offers {
+            let title = offer.category ?? Self.otherTitle
+            if grouped[title] == nil { titles.append(title) }
+            grouped[title, default: []].append(offer)
+        }
+        let byCategory = titles.map { ($0, grouped[$0] ?? []) }
+        return matching.isEmpty ? byCategory : [(Self.matchTitle, matching)] + byCategory
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let store {
+                    content(store)
+                } else {
+                    ContentUnavailableView("Keine Angebote", systemImage: "tag")
+                }
+            }
+            .background(Theme.background)
+            .navigationTitle("Angebote")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Fertig") { dismiss() }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 640, idealWidth: 820, minHeight: 600, idealHeight: 760)
+        #endif
+        .sensoryFeedback(.impact(weight: .light), trigger: addCount)
+        .sensoryFeedback(.impact(flexibility: .soft), trigger: removeCount)
+        .onAppear { suggestions = actions.suggestions(for: list) }
+    }
+
+    private func content(_ store: OfferStore) -> some View {
+        let sections = sections(of: store)
+        let counts = counts
+        let now = Date()
+        return ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if sections.isEmpty {
+                        empty(store)
+                    }
+                    ForEach(sections, id: \.title) { section in
+                        Text(section.title)
+                            .font(.title3.weight(.bold))
+                            .padding(.horizontal, 20)
+                            .padding(.top, 20)
+                            .padding(.bottom, 10)
+                            .accessibilityAddTraits(.isHeader)
+                            .id(section.title)
+                        // Ab 160 Punkt: zwei Kacheln nebeneinander auf dem iPhone, mehr auf iPad und Mac.
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
+                            ForEach(section.offers) { offer in
+                                tile(offer, store: store, counts: counts, now: now)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                    Text(OfferText.status(of: store, now: now))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(20)
+                }
+                .padding(.bottom, 12)
+            }
+            .refreshable { await store.refresh() }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                header(sections: sections, store: store) { title in
+                    withAnimation(.snappy) { proxy.scrollTo(title, anchor: .top) }
+                }
+            }
+            .onChange(of: market) {
+                if let first = sections.first { proxy.scrollTo(first.title, anchor: .top) }
+            }
+        }
+    }
+
+    /// Markt wählen, Zeitraum, Sprung zu den Rubriken.
+    private func header(sections: [(title: String, offers: [Offer])], store: OfferStore, jump: @escaping (String) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Markt", selection: $market) {
+                ForEach(Market.allCases) { market in
+                    Text(market.name).tag(market)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.horizontal, 16)
+            if let period = OfferText.period(of: store.offers(in: market)) {
+                Text(period)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 20)
+            }
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(sections, id: \.title) { section in
+                        Button {
+                            jump(section.title)
+                        } label: {
+                            Text(section.title)
+                                .font(.subheadline.weight(.medium))
+                                .padding(.horizontal, 12)
+                                .frame(height: 34)
+                                .background(Theme.card, in: .capsule)
+                                .overlay { Capsule().strokeBorder(Theme.hairline) }
+                        }
+                        .buttonStyle(.pressable)
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .padding(.top, 8)
+        .padding(.bottom, 10)
+        .background(Theme.background.opacity(0.94))
+        .background(.ultraThinMaterial)
+    }
+
+    private func empty(_ store: OfferStore) -> some View {
+        ContentUnavailableView {
+            Label("Keine Angebote", systemImage: "tag")
+        } description: {
+            Text(store.isLoading
+                 ? "Die Angebote werden geladen …"
+                 : "Für \(market.name) gibt es gerade keine Angebote. Herunterziehen lädt neu.")
+        }
+        .padding(.top, 60)
+    }
+
+    private func tile(_ offer: Offer, store: OfferStore, counts: [String: Int], now: Date) -> some View {
+        let catalogID = store.catalogID(for: offer)
+        let entry = actions.entry(for: offer, catalogID: catalogID, in: list)
+        let count = counts[entry.key] ?? 0
+        return OfferTile(
+            offer: offer,
+            entry: entry,
+            count: count,
+            now: now,
+            add: {
+                if count > 0 {
+                    actions.add(entry, to: list)
+                } else {
+                    actions.add(offer, catalogID: catalogID, to: list)
+                }
+                addCount += 1
+            },
+            remove: {
+                actions.takeBack(entry, from: list, entirely: true)
+                removeCount += 1
+            }
+        )
+    }
+}
+
+/// Ein Angebot als Kachel: großes Produktfoto, darunter Marke, Name, Packung und Preis. Ein Tipp setzt
+/// den Artikel auf die Liste, ein Tipp auf die aktive Kachel nimmt ihn herunter; die Anzahl oben
+/// rechts zählt eins hoch.
+private struct OfferTile: View {
+    let offer: Offer
+    let entry: Entry
+    let count: Int
+    let now: Date
+    let add: () -> Void
+    let remove: () -> Void
+
+    private var isOnList: Bool { count > 0 }
+
+    var body: some View {
+        Button(action: isOnList ? remove : add) {
+            VStack(alignment: .leading, spacing: 8) {
+                OfferImage(url: offer.imageURL) {
+                    ItemIcon(name: entry.name, catalogID: entry.catalogID, categoryID: entry.categoryID,
+                             custom: entry.icon, size: 88)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 130)
+                .overlay(alignment: .bottomLeading) {
+                    if let discount = offer.discount {
+                        Text(discount)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Theme.offer, in: .capsule)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    if let brand {
+                        Text(brand)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Text(offer.name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
+                    if let detail = offer.detail {
+                        Text(detail)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(offer.formattedPrice)
+                        .font(.title3.weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.offer)
+                    if let regular = offer.regularPrice {
+                        Text(Offer.formatted(cents: regular))
+                            .font(.caption)
+                            .monospacedDigit()
+                            .strikethrough()
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    if let start = offer.startHint(at: now) {
+                        Text(start)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.offer)
+                    }
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.cardRadius)
+                    .strokeBorder(isOnList ? Color.accentColor : Theme.hairline, lineWidth: isOnList ? 2 : 1)
+            }
+        }
+        .buttonStyle(.pressable)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityValue(isOnList ? "\(count) auf der Liste" : "nicht auf der Liste")
+        .accessibilityHint(isOnList ? "Nimmt den Artikel von der Liste" : "Setzt den Artikel auf die Liste")
+        .accessibilityAddTraits(.isButton)
+        .overlay(alignment: .topTrailing) {
+            if isOnList {
+                Button(action: add) {
+                    CountBadge(count: count, size: .large)
+                        .padding(8)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.pressable)
+                .accessibilityLabel("\(entry.name) eins mehr")
+            } else {
+                CountBadge(count: 0, size: .large)
+                    .padding(8)
+                    .allowsHitTesting(false)
+            }
+        }
+        .animation(.snappy(duration: 0.2), value: count)
+    }
+
+    /// ALDI schreibt Marken in Großbuchstaben („BÄRENMARKE"); EDEKA nennt Herkunft und Marke normal.
+    private var brand: String? {
+        offer.brand.map { $0 == $0.uppercased() ? $0.localizedCapitalized : $0 }
+    }
+
+    private var accessibilityText: String {
+        var parts = [brand, offer.name, offer.detail, offer.formattedPrice].compactMap(\.self)
+        if let start = offer.startHint(at: now) { parts.append(start) }
+        return parts.joined(separator: ", ")
+    }
+}
+
+/// Das Produktfoto des Markts; bis es geladen ist oder wenn es fehlt, das Bild des Artikels.
+private struct OfferImage<Fallback: View>: View {
+    let url: URL?
+    @ViewBuilder let fallback: () -> Fallback
+
+    var body: some View {
+        AsyncImage(url: url) { phase in
+            if let image = phase.image {
+                image.resizable().scaledToFit()
+            } else {
+                fallback()
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Texte rund um die Angebote, die mehrere Ansichten brauchen.
+enum OfferText {
+    private static let locale = Locale(identifier: "de_DE")
+
+    /// „Gültig 21.12. – 26.12."
+    static func period(of offers: [Offer]) -> String? {
+        guard let from = offers.compactMap(\.validFrom).min(),
+              let until = offers.compactMap(\.validUntil).max()
+        else { return nil }
+        let style = Date.FormatStyle.dateTime.day(.twoDigits).month(.twoDigits).locale(locale)
+        return "Gültig \(from.formatted(style)) – \(until.formatted(style))"
+    }
+
+    /// Stand der Angebote und welcher Markt zuletzt nicht zu lesen war.
+    static func status(of store: OfferStore, now: Date) -> String {
+        var lines: [String] = []
+        for market in Market.allCases where store.failedMarkets.contains(market) {
+            lines.append("\(market.name) war nicht zu erreichen oder hat die Seite umgebaut.")
+        }
+        if let updatedAt = store.updatedAt {
+            let time = updatedAt.formatted(.dateTime.hour().minute().locale(locale))
+            let day = Calendar.current.isDate(updatedAt, inSameDayAs: now)
+                ? "heute"
+                : updatedAt.formatted(.dateTime.weekday(.wide).day().month().locale(locale))
+            lines.append("Stand: \(day), \(time) Uhr. Herunterziehen lädt neu.")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// Für VoiceOver: der Hinweis in einer Zeile der Liste: „Im Angebot bei EDEKA", „Im Angebot bei ALDI und EDEKA".
+    /// Ohne Preis: das Angebot ist oft eine andere Sorte oder Packung als der Artikel auf der Liste.
+    static func hint(markets: Set<Market>) -> String? {
+        let names = Market.allCases.filter(markets.contains).map(\.shortName)
+        guard !names.isEmpty else { return nil }
+        return "Im Angebot bei " + names.joined(separator: " und ")
+    }
+}
+
+/// Der Angebotshinweis in einer Zeile der Liste: ein Etikett und je Markt ein kleines Abzeichen.
+struct OfferBadge: View {
+    let markets: [Market]
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "tag.fill")
+                .font(.caption)
+                .foregroundStyle(Theme.offer)
+            ForEach(markets) { market in
+                MarketBadge(market: market)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(OfferText.hint(markets: Set(markets)) ?? "")
+    }
+}
+
+/// Ein Markt als Mini-Abzeichen in seinen Farben.
+struct MarketBadge: View {
+    let market: Market
+
+    var body: some View {
+        Text(market.shortName)
+            .font(.system(size: 9, weight: .heavy))
+            .tracking(0.3)
+            .foregroundStyle(foreground)
+            .padding(.horizontal, 4)
+            .frame(height: 15)
+            .background(background, in: .rect(cornerRadius: 3))
+    }
+
+    private var foreground: Color {
+        switch market {
+        case .aldi: .white
+        case .edeka: Color(red: 0.11, green: 0.23, blue: 0.55)
+        }
+    }
+
+    private var background: Color {
+        switch market {
+        case .aldi: Color(red: 0.0, green: 0.12, blue: 0.37)
+        case .edeka: Color(red: 1.0, green: 0.84, blue: 0.0)
+        }
+    }
+}

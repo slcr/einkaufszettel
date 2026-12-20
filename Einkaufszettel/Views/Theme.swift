@@ -9,6 +9,8 @@ enum Theme {
     static let accent = Color("AccentColor")
     static let hairline = Color.black.opacity(0.08)
     static let cardRadius: CGFloat = 16
+    /// Preise und Hinweise der Angebote: ein warmes Rot wie auf den Preisschildern im Laden.
+    static let offer = Color(red: 0.80, green: 0.22, blue: 0.12)
 
     /// Farbe der Buchstaben-Kachel je Kategorie, solange ein Artikel kein Icon hat.
     static func tint(forCategory id: String) -> Color {

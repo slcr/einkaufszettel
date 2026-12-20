@@ -6,6 +6,7 @@ import SwiftUI
 struct ListScreen: View {
     @ObservedObject var list: ShoppingList
     @Environment(\.managedObjectContext) private var context
+    @Environment(OfferStore.self) private var offerStore: OfferStore?
     @FetchRequest private var items: FetchedResults<ListItem>
 
     @State private var isAdding = false
@@ -120,7 +121,7 @@ struct ListScreen: View {
             ForEach(sections, id: \.category.id) { section in
                 Section {
                     ForEach(section.items) { item in
-                        ItemRow(item: item) {
+                        ItemRow(item: item, offerMarkets: offerMarkets(for: item)) {
                             actions.toggleDone(item)
                             checkCount += 1
                         }
@@ -168,6 +169,13 @@ struct ListScreen: View {
     }
     #endif
 
+    /// Gibt es den offenen Artikel gerade im Angebot, nennt die Zeile den Markt.
+    private func offerMarkets(for item: ListItem) -> [Market] {
+        guard !item.isDone, let offerStore else { return [] }
+        let markets = offerStore.markets(forCatalogID: item.catalogID, name: item.name)
+        return Market.allCases.filter(markets.contains)
+    }
+
     private func tidyUp() {
         withAnimation(.snappy) { _ = actions.tidyUp(list) }
     }
@@ -176,6 +184,9 @@ struct ListScreen: View {
 /// Eine Zeile der Liste. Die ganze Zeile ist die Schaltfläche zum Abhaken.
 private struct ItemRow: View {
     @ObservedObject var item: ListItem
+    /// Der Markt, wenn es den Artikel gerade im Angebot gibt.
+    /// Ohne Preis: das Angebot ist oft eine andere Sorte oder Packung als der Artikel auf der Liste.
+    let offerMarkets: [Market]
     let toggle: () -> Void
 
     var body: some View {
@@ -200,6 +211,9 @@ private struct ItemRow: View {
                     }
                 }
                 Spacer(minLength: 8)
+                if !offerMarkets.isEmpty {
+                    OfferBadge(markets: offerMarkets)
+                }
                 if item.quantity > 1 {
                     Text(verbatim: "\(item.quantity)×")
                         .font(.body.weight(.semibold))

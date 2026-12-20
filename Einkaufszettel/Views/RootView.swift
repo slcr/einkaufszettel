@@ -13,6 +13,8 @@ struct RootView: View {
     @Environment(ListSharing.self) private var sharing: ListSharing?
     /// Ebenso `nil` im Speicherbetrieb.
     @Environment(HomeAssistantSync.self) private var homeAssistant: HomeAssistantSync?
+    /// `nil` in Tests: sie sollen nicht ins Netz.
+    @Environment(OfferStore.self) private var offers: OfferStore?
     @FetchRequest(sortDescriptors: [SortDescriptor(\ShoppingList.sortIndex), SortDescriptor(\ShoppingList.createdAt)])
     private var lists: FetchedResults<ShoppingList>
     /// Pro Gerät gemerkt, nicht geteilt.
@@ -26,6 +28,7 @@ struct RootView: View {
     @State private var isReady = false
     @State private var showsHomeAssistant = false
     @State private var showsIconCandidates = false
+    @State private var showsOffers = false
 
     private var actions: ShoppingActions { ShoppingActions(context: context) }
 
@@ -42,6 +45,9 @@ struct RootView: View {
             }
             .task {
                 await homeAssistant?.run()
+            }
+            .task {
+                await offers?.refreshIfNeeded()
             }
             .onReceive(remoteChanges) { _ in
                 actions.removeEmptyDuplicateDefaultLists { sharing?.isShared($0) ?? false }
@@ -64,13 +70,24 @@ struct RootView: View {
                 }
             }
             #endif
+            .sheet(isPresented: $showsOffers) {
+                // Was man dort antippt, landet auf der gerade offenen Liste.
+                if let current {
+                    OffersScreen(list: current)
+                        .environment(\.managedObjectContext, context)
+                        .environment(offers)
+                }
+            }
             .sheet(isPresented: $showsIconCandidates) {
                 IconCandidatesView()
                     .environment(\.managedObjectContext, context)
             }
             .onChange(of: scenePhase) {
                 // Solange die App im Hintergrund schlief, kann das Widget abgehakt haben.
-                if scenePhase == .active { persistence.mergeWidgetChanges() }
+                guard scenePhase == .active else { return }
+                persistence.mergeWidgetChanges()
+                // Über Nacht im Hintergrund: am Morgen gelten neue Angebote.
+                Task { await offers?.refreshIfNeeded() }
             }
             .onOpenURL { url in
                 // Ein Tipp neben die Zeilen des Widgets öffnet dessen Liste: einkaufszettel://liste/<UUID>
@@ -154,6 +171,12 @@ struct RootView: View {
                 HStack {
                     Button("Neue Liste", systemImage: "plus", action: startCreating)
                     Spacer()
+                    if offers != nil {
+                        Button("Angebote", systemImage: "tag") { showsOffers = true }
+                            .labelStyle(.iconOnly)
+                            .help("Angebote")
+                            .keyboardShortcut("a", modifiers: [.command, .shift])
+                    }
                     Button("Icon-Kandidaten", systemImage: "photo.badge.plus") { showsIconCandidates = true }
                         .labelStyle(.iconOnly)
                         .help("Icon-Kandidaten")
@@ -172,6 +195,10 @@ struct RootView: View {
                 ListScreen(list: current)
                     .id(current.objectID)
                     .toolbarTitleMenu {
+                        if offers != nil {
+                            Button("Angebote", systemImage: "tag") { showsOffers = true }
+                            Divider()
+                        }
                         Picker("Liste", selection: Binding(get: { current.uuid?.uuidString ?? "" }, set: { selectedID = $0 })) {
                             ForEach(lists) { list in
                                 if isShared(list) {
