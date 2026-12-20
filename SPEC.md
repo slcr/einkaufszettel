@@ -93,9 +93,10 @@ Stand der Abstimmung: 20.12.2026.
   wieder herunter. Angebots-Artikel zählen nicht für die Vorschläge. Herunterziehen lädt neu.
 - Produktfotos kommen aus einem eigenen Zwischenspeicher (Speicher und Platte), verkleinert, und
   blenden kurz ein statt hineinzuspringen.
-- Liste: Gibt es einen offenen Artikel im Angebot, stehen rechts ein rotes Etikett und je Markt ein
-  kleines Abzeichen (ALDI dunkelblau, EDEKA gelb). Kein Preis: das Angebot ist oft eine andere Sorte
-  oder Packung als der Artikel.
+- Liste: Nur Artikel aus der Angebotsliste (Name = Name eines gültigen Angebots) tragen rechts ein
+  kleines Abzeichen je Markt (ALDI dunkelblau, EDEKA gelb), kein Etikett, kein Preis. Ein „Milch"
+  vom Zettel bekommt keins, auch wenn es irgendeine Milch im Angebot gibt. Endet das Angebot,
+  verschwindet das Abzeichen.
 - Zuordnung zum Katalog über Name und Aliasse: ganzes Wort oder Grundwort am Wortende
   („Cherryrispentomaten" → Tomaten), bei Bindestrich nur der letzte Teil („Apfel-Rotkohl" ist kein
   Apfel). Reine Marken-Aliasse (Alpro, Oatly, Mutti …) zählen nicht. Trifft nicht immer

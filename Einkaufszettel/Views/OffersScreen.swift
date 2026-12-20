@@ -466,9 +466,6 @@ struct OfferBadge: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: "tag.fill")
-                .font(.caption)
-                .foregroundStyle(Theme.offer)
             ForEach(markets) { market in
                 MarketBadge(market: market)
             }

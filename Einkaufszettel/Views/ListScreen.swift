@@ -173,7 +173,7 @@ struct ListScreen: View {
     /// Gibt es den offenen Artikel gerade im Angebot, nennt die Zeile den Markt.
     private func offerMarkets(for item: ListItem) -> [Market] {
         guard !item.isDone, let offerStore else { return [] }
-        let markets = offerStore.markets(forCatalogID: item.catalogID, name: item.name)
+        let markets = offerStore.markets(forItemNamed: item.name)
         return Market.allCases.filter(markets.contains)
     }
 

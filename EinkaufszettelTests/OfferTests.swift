@@ -183,8 +183,11 @@ struct OfferTests {
 
         let potatoes = try #require(store.current().first { $0.id == "aldi:6115" })
         #expect(store.catalogID(for: potatoes) == "kartoffeln")
-        #expect(store.markets(forCatalogID: "milch", name: "Milch") == [.aldi])
-        #expect(store.markets(forCatalogID: "handseife", name: "Handseife") == [.edeka])
+        // Nur Artikel aus der Angebotsliste tragen das Abzeichen, nicht jede „Milch".
+        #expect(store.markets(forItemNamed: "Milsani Frische Milch") == [.aldi])
+        #expect(store.markets(forItemNamed: "Jean&Len Handseife") == [.edeka])
+        #expect(store.markets(forItemNamed: "Milch").isEmpty)
+        #expect(store.markets(forItemNamed: "Handseife").isEmpty)
         #expect(OfferText.hint(markets: [.edeka, .aldi]) == "Im Angebot bei ALDI und EDEKA")
         #expect(OfferText.hint(markets: []) == nil)
 

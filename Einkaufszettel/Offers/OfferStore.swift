@@ -17,7 +17,6 @@ final class OfferStore {
 
     /// Angebot → Katalog-Artikel, siehe `OfferMatcher`.
     private var catalogIDs: [String: String] = [:]
-    private var offersByCatalogID: [String: [Offer]] = [:]
     private var offersByName: [String: [Offer]] = [:]
 
     private let cacheURL: URL?
@@ -133,12 +132,10 @@ final class OfferStore {
         let now = now()
         self.offers = offers.filter { !$0.isOver(at: now) }
         catalogIDs = [:]
-        offersByCatalogID = [:]
         offersByName = [:]
         for offer in self.offers {
             if let id = matcher.catalogID(forOfferNamed: offer.name) {
                 catalogIDs[offer.id] = id
-                offersByCatalogID[id, default: []].append(offer)
             }
             offersByName[Catalog.normalize(offer.itemName), default: []].append(offer)
         }
@@ -167,16 +164,11 @@ final class OfferStore {
         catalogIDs[offer.id]
     }
 
-    /// Die Angebote zu einem Artikel der Liste: über den Katalog-Artikel, bei Freitext über den
-    /// Namen (so heißt ein Artikel, der aus einem Angebot ohne Katalog-Treffer entstand).
-    func offers(forCatalogID catalogID: String?, name: String) -> [Offer] {
+    /// Die Märkte, deren gültiges Angebot genau so heißt wie der Artikel – also Artikel, die aus der
+    /// Angebotsliste kamen. Ein „Milch" vom Zettel zählt nicht, nur „Milsani Frische Milch".
+    func markets(forItemNamed name: String) -> Set<Market> {
         let now = now()
-        let found = catalogID.flatMap { offersByCatalogID[$0] } ?? offersByName[Catalog.normalize(name)] ?? []
-        return found.filter { !$0.isOver(at: now) }
-    }
-
-    /// Die Märkte, bei denen es den Artikel gerade im Angebot gibt.
-    func markets(forCatalogID catalogID: String?, name: String) -> Set<Market> {
-        Set(offers(forCatalogID: catalogID, name: name).map(\.market))
+        let found = offersByName[Catalog.normalize(name)] ?? []
+        return Set(found.filter { !$0.isOver(at: now) }.map(\.market))
     }
 }
