@@ -134,15 +134,28 @@ struct AddSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: Self.layoutPlacement) {
+                    #if os(macOS)
+                    // Auf dem Mac direkt umschaltbar; ein Picker im Menü wäre dort ein Untermenü.
+                    Picker("Ansicht", selection: $layout) {
+                        ForEach(Layout.allCases) { layout in
+                            Label(layout.title, systemImage: layout.symbol).tag(layout)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelStyle(.iconOnly)
+                    .help("Ansicht")
+                    #else
                     Menu {
                         Picker("Ansicht", selection: $layout) {
                             ForEach(Layout.allCases) { layout in
                                 Label(layout.title, systemImage: layout.symbol).tag(layout)
                             }
                         }
+                        .pickerStyle(.inline)
                     } label: {
                         Label("Ansicht", systemImage: layout.symbol)
                     }
+                    #endif
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }

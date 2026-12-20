@@ -56,9 +56,20 @@ Einschränkungen beim Sideloaden:
 - Mit einer kostenlosen Apple-ID läuft die App 7 Tage, danach muss Sideloadly sie neu signieren.
 - iCloud-Abgleich, Teilen von Listen und das Widget brauchen die Berechtigungen
   (iCloud-Container, App-Gruppe) des Original-Entwicklerkontos. Mit einer fremden Apple-ID
-  signiert läuft die App rein lokal auf dem Gerät. Listen, Hinzufügen, Siri und Home Assistant
-  funktionieren trotzdem.
+  signiert erkennt die App das und läuft rein lokal auf dem Gerät; der Teilen-Knopf fehlt dann.
+  Listen, Hinzufügen, Siri und Home Assistant funktionieren trotzdem.
 - Die App braucht iOS 27 oder neuer.
+
+### Mac (ohne Xcode)
+
+1. `Einkaufszettel-x.y-macOS.zip` unter [Releases](../../releases) herunterladen und entpacken.
+2. `Einkaufszettel.app` in den Programme-Ordner ziehen.
+3. Die App ist nicht von Apple notarisiert, macOS blockiert sie deshalb beim ersten Start
+   („Apple konnte nicht überprüfen …“). Einmal freigeben: *Systemeinstellungen →
+   Datenschutz & Sicherheit → Trotzdem öffnen*, oder im Terminal
+   `xattr -dr com.apple.quarantine /Applications/Einkaufszettel.app`.
+
+Wie beim Sideloaden läuft diese Version ohne iCloud, also ohne Abgleich und ohne Teilen.
 
 ### Aus dem Quellcode (Xcode)
 
@@ -91,6 +102,9 @@ cp -R build/ipa/Build/Products/Release-iphoneos/Einkaufszettel.app build/ipa/pkg
 ```
 
 Die `.ipa` ist unsigniert; Sideloadly (oder AltStore) signiert sie beim Installieren.
+
+Die Mac-`.app` im Release ist ad hoc signiert, mit Sandbox, App-Gruppe und Netzwerkzugriff, aber
+ohne die iCloud-Berechtigungen, die ein Entwicklerprofil bräuchten.
 
 ## Tests
 

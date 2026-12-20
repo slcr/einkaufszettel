@@ -1,6 +1,7 @@
 import CloudKit
 import CoreData
 import OSLog
+import Security
 import WidgetKit
 
 /// Core Data + CloudKit mit zwei Stores: eigene Listen (private Datenbank) und Listen, zu denen
@@ -32,6 +33,9 @@ final class Persistence {
 
     let mode: Mode
     let container: NSPersistentCloudKitContainer
+    /// Die Stores gleichen mit iCloud ab. Nein im Speicherbetrieb, im Widget und wenn die Signatur
+    /// keine iCloud-Berechtigung hat (z. B. per Sideloadly installiert); Teilen gibt es dann nicht.
+    let isCloudEnabled: Bool
     /// Eigene Listen. `nil` im Speicherbetrieb (Tests, Demo): dort gibt es nur einen Store.
     private(set) var privateStore: NSPersistentStore?
     /// Listen anderer, zu denen man eingeladen wurde.
@@ -56,46 +60,79 @@ final class Persistence {
 
     init(_ mode: Mode = .cloud) {
         self.mode = mode
-        container = NSPersistentCloudKitContainer(name: "Einkaufszettel", managedObjectModel: Self.model)
-        var privateURL: URL?
-        var sharedURL: URL?
-        if mode == .inMemory {
-            let description = NSPersistentStoreDescription(url: URL(fileURLWithPath: "/dev/null"))
-            description.cloudKitContainerOptions = nil
-            container.persistentStoreDescriptions = [description]
-        } else {
+        // Ohne Berechtigung für den iCloud-Container (z. B. per Sideloadly mit fremder Apple-ID signiert)
+        // gar nicht erst mit CloudKit anfangen: die App läuft dann lokal.
+        let wantsCloud = mode == .cloud && CloudEntitlement.isGranted(for: Self.cloudContainerID)
+        if mode == .cloud && !wantsCloud {
+            Diagnostics.note("iCloud: keine Berechtigung für \(Self.cloudContainerID), die App läuft lokal")
+        }
+        // Der Reihe nach versuchen: wie gewünscht, dann ohne Abgleich, zuletzt im Speicher.
+        // Lieber eine App ohne iCloud oder ohne gespeicherte Daten als eine, die beim Start abstürzt.
+        var attempts: [(folder: URL?, mirrored: Bool)] = []
+        if mode != .inMemory {
             let folder = Self.storeFolder
-            let privateDescription = Self.description(
-                url: folder.appendingPathComponent("Einkaufszettel.sqlite"), scope: .private, mirrored: mode == .cloud)
-            let sharedDescription = Self.description(
-                url: folder.appendingPathComponent("Einkaufszettel-geteilt.sqlite"), scope: .shared, mirrored: mode == .cloud)
-            container.persistentStoreDescriptions = [privateDescription, sharedDescription]
-            (privateURL, sharedURL) = (privateDescription.url, sharedDescription.url)
+            attempts.append((folder, wantsCloud))
+            if wantsCloud { attempts.append((folder, false)) }
         }
-        container.loadPersistentStores { _, error in
-            if let error { fatalError("Store konnte nicht geladen werden: \(error)") }
+        attempts.append((nil, false))
+
+        var result: (container: NSPersistentCloudKitContainer, privateURL: URL?, sharedURL: URL?, mirrored: Bool)?
+        for attempt in attempts {
+            let container = NSPersistentCloudKitContainer(name: "Einkaufszettel", managedObjectModel: Self.model)
+            var privateURL: URL?
+            var sharedURL: URL?
+            if let folder = attempt.folder {
+                let privateDescription = Self.description(
+                    url: folder.appendingPathComponent("Einkaufszettel.sqlite"), scope: .private, mirrored: attempt.mirrored)
+                let sharedDescription = Self.description(
+                    url: folder.appendingPathComponent("Einkaufszettel-geteilt.sqlite"), scope: .shared, mirrored: attempt.mirrored)
+                container.persistentStoreDescriptions = [privateDescription, sharedDescription]
+                (privateURL, sharedURL) = (privateDescription.url, sharedDescription.url)
+            } else {
+                let description = NSPersistentStoreDescription(url: URL(fileURLWithPath: "/dev/null"))
+                description.cloudKitContainerOptions = nil
+                container.persistentStoreDescriptions = [description]
+            }
+            var failure: Error?
+            container.loadPersistentStores { _, error in
+                if let error { failure = error }
+            }
+            if let failure {
+                Self.log.error("Store nicht geladen (\(attempt.folder?.path ?? "Speicher", privacy: .public), iCloud \(attempt.mirrored)): \(failure.localizedDescription, privacy: .public)")
+                Diagnostics.note("Store nicht geladen (iCloud \(attempt.mirrored)): \(Diagnostics.describe(failure))")
+                continue
+            }
+            result = (container, privateURL, sharedURL, attempt.mirrored)
+            break
         }
+        guard let result else { fatalError("Nicht einmal ein Store im Speicher ließ sich laden") }
+        container = result.container
+        isCloudEnabled = result.mirrored
         let coordinator = container.persistentStoreCoordinator
-        privateStore = privateURL.flatMap { coordinator.persistentStore(for: $0) }
-        sharedStore = sharedURL.flatMap { coordinator.persistentStore(for: $0) }
+        privateStore = result.privateURL.flatMap { coordinator.persistentStore(for: $0) }
+        sharedStore = result.sharedURL.flatMap { coordinator.persistentStore(for: $0) }
         viewContext.automaticallyMergesChangesFromParent = true
         viewContext.mergePolicy = NSMergePolicy.mergeByPropertyObjectTrump
         viewContext.transactionAuthor = mode == .local ? Self.widgetAuthor : "app"
-        if mode == .cloud {
+        if mode == .cloud && privateStore != nil { observeStoreChanges() }
+        if isCloudEnabled {
             observeImports()
-            observeStoreChanges()
         } else {
             hasImported = true
         }
     }
 
-    /// Der Ordner der App-Gruppe, damit das Widget dieselben Dateien öffnen kann.
+    /// Der Ordner der App-Gruppe, damit das Widget dieselben Dateien öffnen kann. Fehlt die Gruppe in
+    /// der Signatur (oder verbietet die Sandbox den Ordner), liegt der Store im eigenen Ordner der App.
     private static var storeFolder: URL {
-        guard let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID) else {
-            return NSPersistentContainer.defaultDirectoryURL()
+        if let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID),
+           (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil,
+           FileManager.default.isWritableFile(atPath: folder.path) {
+            return folder
         }
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return folder
+        let fallback = NSPersistentContainer.defaultDirectoryURL()
+        try? FileManager.default.createDirectory(at: fallback, withIntermediateDirectories: true)
+        return fallback
     }
 
     /// Der Verlauf läuft immer mit: CloudKit braucht ihn, und über ihn erfährt die App, was das Widget schrieb.
@@ -271,5 +308,35 @@ extension NSManagedObjectContext {
         if let store = stores.first(where: { $0.url?.lastPathComponent == "Einkaufszettel.sqlite" }) {
             assign(object, to: store)
         }
+    }
+}
+
+/// Darf die App den iCloud-Container benutzen? `CKContainer` bricht ohne die Berechtigung hart ab,
+/// deshalb vorher nachsehen.
+nonisolated enum CloudEntitlement {
+    private static let key = "com.apple.developer.icloud-container-identifiers"
+
+    static func isGranted(for containerID: String) -> Bool {
+        #if os(macOS)
+        guard let task = SecTaskCreateFromSelf(nil),
+              let value = SecTaskCopyValueForEntitlement(task, key as CFString, nil)
+        else { return false }
+        return (value as? [String])?.contains(containerID) ?? false
+        #elseif targetEnvironment(simulator)
+        return true
+        #else
+        // App Store und TestFlight haben kein Profil im Bundle; die Berechtigung kommt dann von Apple.
+        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url)
+        else { return true }
+        // Das Profil ist signiert (CMS); die Property-List steht als Klartext darin.
+        guard let start = data.range(of: Data("<?xml".utf8)),
+              let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
+              let plist = try? PropertyListSerialization.propertyList(
+                  from: data[start.lowerBound..<end.upperBound], format: nil) as? [String: Any],
+              let entitlements = plist["Entitlements"] as? [String: Any]
+        else { return false }
+        return (entitlements[key] as? [String])?.contains(containerID) ?? false
+        #endif
     }
 }

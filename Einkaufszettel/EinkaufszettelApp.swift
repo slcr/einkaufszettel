@@ -35,7 +35,8 @@ struct EinkaufszettelApp: App {
             #endif
         } else {
             persistence = .shared
-            sharing = ListSharing(persistence: persistence)
+            // Ohne iCloud-Berechtigung (z. B. per Sideloadly installiert) gibt es nichts zu teilen.
+            sharing = persistence.isCloudEnabled ? ListSharing(persistence: persistence) : nil
             homeAssistant = HomeAssistantSync(persistence: persistence)
         }
         Persistence.active = persistence

@@ -144,7 +144,8 @@ struct RootView: View {
             List(selection: Binding(get: { current?.uuid?.uuidString }, set: { selectedID = $0 ?? "" })) {
                 ForEach(lists) { list in
                     Label(list.name, systemImage: isShared(list) ? "person.2" : "list.bullet")
-                        .tag(list.uuid?.uuidString)
+                        // Nicht optional: die Auswahl ist `String?`, ein Tag vom Typ `String?` passt nie dazu.
+                        .tag(list.uuid?.uuidString ?? "")
                         .contextMenu { manageButtons(for: list) }
                 }
             }
