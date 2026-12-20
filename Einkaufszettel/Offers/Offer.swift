@@ -70,6 +70,15 @@ nonisolated struct Offer: Codable, Hashable, Identifiable, Sendable {
         return "\(brand) \(name)"
     }
 
+    /// Passt das Angebot zur Suche? Jedes Wort muss in Name, Marke, Packung, Rubrik oder Herkunft
+    /// vorkommen, Groß-/Kleinschreibung und Umlaute egal („kaese gouda" findet „Gouda-Käse").
+    func matches(_ query: String) -> Bool {
+        let words = Catalog.normalize(query).split(whereSeparator: \.isWhitespace)
+        guard !words.isEmpty else { return true }
+        let text = Catalog.normalize([name, brand, detail, category, origin].compactMap(\.self).joined(separator: " "))
+        return words.allSatisfy { text.contains($0) }
+    }
+
     func isOver(at now: Date) -> Bool {
         validUntil.map { $0 < now } ?? false
     }

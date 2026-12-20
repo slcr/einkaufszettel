@@ -17,8 +17,40 @@ struct OffersScreen: View {
     @AppStorage("offersMarket") private var market = Market.aldi
     @State private var addCount = 0
     @State private var removeCount = 0
+    /// Sucht in beiden Märkten zugleich.
+    @State private var query = ""
 
     private static let otherTitle = "Weitere Angebote"
+    private static let topID = "oben"
+
+    /// Symbol zu einer Rubrik des Markts, passend zu den Rubriken der Liste. Nur fürs Auge:
+    /// die Angebote selbst ordnet das nicht dem Katalog zu.
+    private func symbol(for title: String) -> String {
+        if let market = Market.allCases.first(where: { $0.name == title }) {
+            return market == .aldi ? "storefront" : "storefront.fill"
+        }
+        let text = Catalog.normalize(title)
+        let table: [([String], String)] = [
+            (["obst", "gemuese"], "carrot"),
+            (["fleisch", "wurst", "fisch"], "fish"),
+            (["molkerei", "kaese", "gekuehlt"], "refrigerator"),
+            (["tiefkuehl"], "snowflake"),
+            (["getraenk"], "waterbottle"),
+            (["snack", "suess", "knabber", "nasch"], "popcorn"),
+            (["brot", "gebaeck", "back"], "birthday.cake"),
+            (["grundnahrung", "haltbar", "vorrat"], "cabinet"),
+            (["fruehstueck"], "cup.and.saucer"),
+            (["drogerie", "kosmetik", "bad"], "cross.case"),
+            (["tier"], "pawprint"),
+            (["pflanze", "garten"], "leaf"),
+            (["mode", "kleid"], "tshirt"),
+            (["schlafzimmer"], "bed.double"),
+            (["kueche"], "frying.pan"),
+            (["haushalt", "wohnen"], "house"),
+            (["gourmet"], "star"),
+        ]
+        return table.first { keys, _ in keys.contains { text.contains($0) } }?.1 ?? "tag"
+    }
 
     init(list: ShoppingList) {
         self.list = list
@@ -34,8 +66,16 @@ struct OffersScreen: View {
         Dictionary(openItems.map { ($0.key, Int($0.quantity)) }, uniquingKeysWith: +)
     }
 
-    /// Die Rubriken des gewählten Markts in seiner Reihenfolge.
+    private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    /// Die Rubriken des gewählten Markts in seiner Reihenfolge; beim Suchen die Treffer je Markt.
     private func sections(of store: OfferStore) -> [(title: String, offers: [Offer])] {
+        if isSearching {
+            return Market.allCases.compactMap { market in
+                let hits = store.offers(in: market).filter { $0.matches(query) }
+                return hits.isEmpty ? nil : (market.name, hits)
+            }
+        }
         let offers = store.offers(in: market)
         var titles: [String] = []
         var grouped: [String: [Offer]] = [:]
@@ -58,6 +98,7 @@ struct OffersScreen: View {
             }
             .background(Theme.background)
             .navigationTitle("Angebote")
+            .searchable(text: $query, prompt: "Angebote durchsuchen")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -81,11 +122,17 @@ struct OffersScreen: View {
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
+                    Color.clear.frame(height: 0).id(Self.topID)
                     if sections.isEmpty {
-                        empty(store)
+                        if isSearching {
+                            ContentUnavailableView.search(text: query)
+                                .padding(.top, 60)
+                        } else {
+                            empty(store)
+                        }
                     }
                     ForEach(sections, id: \.title) { section in
-                        Text(section.title)
+                        Label(section.title, systemImage: symbol(for: section.title))
                             .font(.title3.weight(.bold))
                             .padding(.horizontal, 20)
                             .padding(.top, 20)
@@ -108,14 +155,16 @@ struct OffersScreen: View {
                 .padding(.bottom, 12)
             }
             .refreshable { await store.refresh() }
-            .safeAreaInset(edge: .top, spacing: 0) {
-                header(sections: sections, store: store) { title in
-                    withAnimation(.snappy) { proxy.scrollTo(title, anchor: .top) }
+            // Leiste statt Einschub: darunter läuft der Inhalt weich unscharf aus.
+            .safeAreaBar(edge: .top, spacing: 0) {
+                if !isSearching {
+                    header(sections: sections, store: store) { title in
+                        withAnimation(.snappy) { proxy.scrollTo(title, anchor: .top) }
+                    }
                 }
             }
-            .onChange(of: market) {
-                if let first = sections.first { proxy.scrollTo(first.title, anchor: .top) }
-            }
+            .onChange(of: market) { proxy.scrollTo(Self.topID, anchor: .top) }
+            .onChange(of: query) { proxy.scrollTo(Self.topID, anchor: .top) }
         }
     }
 
@@ -142,7 +191,7 @@ struct OffersScreen: View {
                         Button {
                             jump(section.title)
                         } label: {
-                            Text(section.title)
+                            Label(section.title, systemImage: symbol(for: section.title))
                                 .font(.subheadline.weight(.medium))
                                 .padding(.horizontal, 12)
                                 .frame(height: 34)
@@ -158,12 +207,9 @@ struct OffersScreen: View {
         }
         .padding(.top, 8)
         .padding(.bottom, 10)
-        .background(Theme.background.opacity(0.94))
-        .background(.ultraThinMaterial)
     }
 
     /// Das Produktfoto wird das Bild des Artikels, damit auf der Liste genau dieses Produkt steht.
-    /// Bis es geladen ist, zeigt der Artikel das Icon des passenden Katalog-Artikels.
     private func takePhoto(of offer: Offer, for item: ListItem) {
         guard item.catalogID == nil, item.photo == nil, let url = offer.imageURL else { return }
         Task {
@@ -238,23 +284,12 @@ private struct OfferTile: View {
                             .background(Theme.offer, in: .capsule)
                     }
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    if let brand {
-                        Text(brand)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                    Text(offer.name)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(2)
-                    if let detail = offer.detail {
-                        Text(detail)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(2)
-                    }
+                // Der Platzhalter hält Platz für Marke, zwei Zeilen Name und zwei Zeilen Packung frei:
+                // alle Kacheln gleich hoch, sonst springt das Raster beim Scrollen.
+                ZStack(alignment: .topLeading) {
+                    texts(brand: " ", name: " ", detail: " ", lines: 2)
+                        .hidden()
+                    texts(brand: brand, name: offer.name, detail: offer.detail, lines: nil)
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
@@ -314,6 +349,27 @@ private struct OfferTile: View {
     private var brand: String? {
         let parts = [offer.origin, offer.displayBrand].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private func texts(brand: String?, name: String, detail: String?, lines: Int?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let brand {
+                Text(brand)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Text(lines == nil ? name : name + "\n ")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+            if let detail {
+                Text(lines == nil ? detail : detail + "\n ")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+        }
     }
 
     private var accessibilityText: String {

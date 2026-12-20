@@ -84,8 +84,12 @@ Stand der Abstimmung: 20.12.2026.
 - Eigene Ansicht „Angebote", nicht im Hinzufügen-Sheet: iPhone über das Listenmenü im Titel, Mac
   über das Etikett unten in der Seitenleiste (⇧⌘A). Oben die Wahl des Markts und der Zeitraum,
   darunter Chips, die zu den Rubriken des Markts springen („Obst & Gemüse", „Molkerei & Käse" …;
-  bei ALDI ohne „Frische-Aktion:"). Angebote als Raster großer Kacheln (zwei Spalten auf dem iPhone)
-  mit Produktfoto, Herkunft oder Marke, Name, Packung, Preis, Streichpreis und Rabatt.
+  bei ALDI ohne „Frische-Aktion:"), Rubriken mit Symbolen wie in der Liste. Die Leiste liegt über dem
+  Inhalt, der darunter weich unscharf ausläuft. Angebote als Raster großer, gleich hoher Kacheln (zwei
+  Spalten auf dem iPhone) mit Produktfoto, Herkunft oder Marke, Name, Packung, Preis, Streichpreis
+  und Rabatt.
+- Suche über beide Märkte zugleich, Treffer nach Markt: jedes Wort muss in Name, Marke, Packung,
+  Rubrik oder Herkunft stehen, Groß-/Kleinschreibung und Umlaute egal.
 - Ein Tipp auf eine Kachel setzt genau dieses Produkt auf die offene Liste: ein eigener Artikel mit
   Marke und Name („St. Albray Weichkäse", nicht „Käse") und dem Produktfoto als Bild. Jede Kachel ist
   ihr eigener Artikel, ein zweiter Tipp nimmt nur ihn wieder herunter. Herunterziehen lädt neu.

@@ -224,6 +224,16 @@ struct OfferTests {
         #expect(store.failedMarkets.isEmpty)
     }
 
+    @Test func `search matches every word in name, brand, detail and category`() throws {
+        let offers = try OfferParser.aldi(html: Self.aldiPage(), calendar: calendar)
+        let milk = offers[2]
+        #expect(milk.matches("milch"))
+        #expect(milk.matches("MILSANI frische"))
+        #expect(milk.matches("  "))
+        #expect(!milk.matches("milch kakao"))
+        #expect(!offers[1].matches("milch"))
+    }
+
     @Test func `ALDI categories drop the campaign prefix`() {
         #expect(OfferParser.categoryName("Frische-Aktion: Obst & Gemüse") == "Obst & Gemüse")
         #expect(OfferParser.categoryName("Wochen-Angebote") == "Wochen-Angebote")
