@@ -23,6 +23,8 @@ CloudKit, optional abgeglichen mit Home Assistant. Gedacht als Ersatz für PON.
   eigener Artikel, den sich die Liste samt Kategorie und Bild merkt.
 - **157 Katalog-Artikel mit eigenen Produktbildern**, dazu Aliasse für die Suche (Klopapier,
   Karotten …). Eigene Artikel bekommen ein Katalog-Icon oder ein freigestelltes Foto.
+- **Angebote der Woche** von ALDI Nord und einem EDEKA-Markt, mit einem Tipp auf der Liste
+  ([mehr dazu](#angebote)).
 - **Siri**: „Hey Siri, Milch auf den Einkaufszettel."
 - **Widget** zum Abhaken vom Home-Bildschirm.
 - **Home Assistant (optional)**: beidseitiger Abgleich mit einer Local-To-do-Liste, z. B. damit
@@ -39,6 +41,62 @@ Auf dem Mac gibt es eine Seitenleiste statt des Listenmenüs:
 <p align="center">
   <img src="docs/screenshots/07-mac.png" width="660" alt="Mac-Version mit Seitenleiste">
 </p>
+
+## Angebote
+
+<p align="center">
+  <img src="docs/screenshots/08-angebote.png" width="200" alt="Angebote von EDEKA als Raster mit Produktfoto, Herkunft und Preis">
+  <img src="docs/screenshots/09-angebote-suche.png" width="200" alt="Suche nach „käse“ in den Angeboten beider Märkte">
+  <img src="docs/screenshots/10-liste-mit-angeboten.png" width="200" alt="Liste mit Angebots-Artikeln, rechts das Abzeichen des Markts">
+</p>
+
+Zu finden auf dem iPhone über das Listenmenü im Titel, auf dem Mac über das Etikett unten in der
+Seitenleiste (⇧⌘A).
+
+- **Stöbern**: nach den Rubriken des Markts sortiert, mit Produktfoto, Packung und Preis, dazu
+  Streichpreis und Rabatt, wenn der Markt sie nennt. „ab Mi" heißt: gilt erst später in der Woche.
+- **Suchen**: über beide Märkte zugleich, nach Name, Marke, Packung, Rubrik oder Herkunft.
+- **Auf die Liste**: Ein Tipp setzt genau dieses Produkt samt Foto auf die offene Liste, ein zweiter
+  nimmt es wieder herunter. In der Liste steht es in seiner Kategorie, mit einem Abzeichen des Markts.
+- **Aktualisieren**: Die App lädt beim Öffnen neu, wenn der Stand älter als sechs Stunden oder vom
+  Vortag ist; Herunterziehen lädt sofort. Die Angebote selbst bleiben auf dem Gerät und gehen nicht
+  durch iCloud.
+
+### Woher die Daten kommen
+
+- **ALDI Nord**: von der öffentlichen Angebotsseite. Aktionen ohne Lebensmittel (Mode, Bad, Küche)
+  fallen weg.
+- **EDEKA**: der Prospekt eines einzelnen Markts, aus der Schnittstelle, die auch die EDEKA-App
+  nutzt. Ohne Zugangsdaten oder bei einem Ausfall liest die App stattdessen die kleinere Auswahl von
+  der Website des Markts.
+
+Beides ist inoffiziell und kann jederzeit aufhören zu funktionieren. Dann bleiben die letzten
+Angebote stehen, solange sie gelten; der Rest der App läuft weiter.
+
+### Den eigenen EDEKA-Markt einstellen (GLN)
+
+EDEKA-Märkte haben eigene Prospekte, deshalb muss die App wissen, um welchen Markt es geht. Dafür
+verlangt die Schnittstelle dessen **GLN** (Global Location Number), eine 13-stellige Nummer, die
+einen Standort weltweit eindeutig bezeichnet. Sie ist nicht geheim, verrät aber, wo man einkauft.
+
+Die Marktsuche der Schnittstelle verlangt ein EDEKA-Konto. Darum steht die Nummer fest im Code, und
+es gibt keine Auswahl in der App. Für einen anderen Markt braucht es einen eigenen Build:
+
+1. Den Markt auf [edeka.de](https://www.edeka.de) über die Marktsuche öffnen.
+2. Den Quelltext der Marktseite anzeigen und nach `market_gln` suchen. Die 13 Ziffern dahinter sind
+   die GLN.
+3. Sie in `Einkaufszettel/Offers/EdekaAppAPI.swift` bei `marketGLN` eintragen:
+
+   ```swift
+   static let marketGLN: String? = "<13-stellige GLN>"
+   ```
+
+4. In `Einkaufszettel/Offers/Offer.swift` beim Fall `.edeka` Name (`name`) und Website (`pageURL`) des
+   Markts anpassen. Die Website ist nur die Reserve, und `OfferParser` kennt nur den Aufbau der
+   bisherigen: Bei einer anders gebauten Seite gibt es ohne die Schnittstelle keine EDEKA-Angebote.
+5. `Config/Secrets.example.xcconfig` nach `Config/Secrets.xcconfig` kopieren und die Zugangsdaten
+   eintragen. Woher sie kommen, steht in der Vorlage. Sie weisen die EDEKA-App aus, keinen Kunden;
+   `Secrets.xcconfig` wird nicht eingecheckt.
 
 ## Installieren
 
@@ -86,7 +144,7 @@ Für einen eigenen Build in `project.yml` `DEVELOPMENT_TEAM`, die Bundle-IDs
 umstellen.
 
 Im Debug-Build startet die App mit dem Startargument `-demo` mit Beispieldaten im Speicher, ohne
-iCloud und Home Assistant. Daraus stammen auch die Screenshots.
+iCloud und Home Assistant; die Angebote lädt er echt aus dem Netz. Daraus stammen auch die Screenshots.
 
 ## Release-.ipa bauen
 
@@ -119,6 +177,7 @@ xcodebuild test -project Einkaufszettel.xcodeproj -scheme Einkaufszettel \
 | --- | --- |
 | `Einkaufszettel/Model` | Core-Data-Modell, CloudKit-Stores, Katalog, Häufigkeit, Mengen-Parser |
 | `Einkaufszettel/Views` | SwiftUI-Oberfläche (Liste, Hinzufügen, Bearbeiten, Einstellungen) |
+| `Einkaufszettel/Offers` | Angebote: Laden, Auslesen, Zwischenspeicher |
 | `Einkaufszettel/Intents` | Siri-Kurzbefehle |
 | `Einkaufszettel/HomeAssistant` | HA-Client und Abgleich |
 | `EinkaufszettelWidget` | Interaktives Widget |
