@@ -121,7 +121,7 @@ struct OffersScreen: View {
         let now = Date()
         return ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
                     Color.clear.frame(height: 0).id(Self.topID)
                     if sections.isEmpty {
                         if isSearching {
@@ -131,22 +131,28 @@ struct OffersScreen: View {
                             empty(store)
                         }
                     }
-                    ForEach(sections, id: \.title) { section in
-                        Label(section.title, systemImage: symbol(for: section.title))
-                            .font(.title3.weight(.bold))
-                            .padding(.horizontal, 20)
-                            .padding(.top, 20)
-                            .padding(.bottom, 10)
-                            .accessibilityAddTraits(.isHeader)
-                            .id(section.title)
-                        // Ab 160 Punkt: zwei Kacheln nebeneinander auf dem iPhone, mehr auf iPad und Mac.
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
-                            ForEach(section.offers) { offer in
-                                tile(offer, store: store, counts: counts, now: now)
+                    // Ein einziges Raster für alle Rubriken. Je Rubrik ein eigenes lazy Raster in einem lazy
+                    // Stapel verschätzt sich bei den Höhen und wirft die Scrollposition zum Rubriktitel zurück.
+                    // Ab 160 Punkt: zwei Kacheln nebeneinander auf dem iPhone, mehr auf iPad und Mac.
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], alignment: .leading, spacing: 12) {
+                        ForEach(sections, id: \.title) { section in
+                            Section {
+                                ForEach(section.offers) { offer in
+                                    tile(offer, store: store, counts: counts, now: now)
+                                }
+                            } header: {
+                                Label(section.title, systemImage: symbol(for: section.title))
+                                    .font(.title3.weight(.bold))
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, 4)
+                                    .padding(.top, 8)
+                                    .accessibilityAddTraits(.isHeader)
+                                    .id(section.title)
                             }
                         }
-                        .padding(.horizontal, 16)
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
                     Text(OfferText.status(of: store, now: now))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -263,6 +269,9 @@ private struct OfferTile: View {
     let add: () -> Void
     let remove: () -> Void
 
+    /// Platz für Marke, zwei Zeilen Name und zwei Zeilen Packung: alle Kacheln gleich hoch.
+    @ScaledMetric(relativeTo: .subheadline) private var textHeight = 94
+
     private var isOnList: Bool { count > 0 }
 
     var body: some View {
@@ -284,13 +293,25 @@ private struct OfferTile: View {
                             .background(Theme.offer, in: .capsule)
                     }
                 }
-                // Der Platzhalter hält Platz für Marke, zwei Zeilen Name und zwei Zeilen Packung frei:
-                // alle Kacheln gleich hoch, sonst springt das Raster beim Scrollen.
-                ZStack(alignment: .topLeading) {
-                    texts(brand: " ", name: " ", detail: " ", lines: 2)
-                        .hidden()
-                    texts(brand: brand, name: offer.name, detail: offer.detail, lines: nil)
+                VStack(alignment: .leading, spacing: 2) {
+                    if let brand {
+                        Text(brand)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Text(offer.name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
+                    if let detail = offer.detail {
+                        Text(detail)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
                 }
+                .frame(height: textHeight, alignment: .topLeading)
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -349,27 +370,6 @@ private struct OfferTile: View {
     private var brand: String? {
         let parts = [offer.origin, offer.displayBrand].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-
-    private func texts(brand: String?, name: String, detail: String?, lines: Int?) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if let brand {
-                Text(brand)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Text(lines == nil ? name : name + "\n ")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(2)
-            if let detail {
-                Text(lines == nil ? detail : detail + "\n ")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-        }
     }
 
     private var accessibilityText: String {
