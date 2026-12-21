@@ -41,8 +41,14 @@ nonisolated enum OfferParser {
         private struct Wrapper: Decodable { let res: Response }
     }
 
+    /// Ein Eintrag, der fehlen oder anders aussehen darf: dann fällt nur er weg, nicht die ganze Seite.
+    private struct Lenient<Value: Decodable>: Decodable {
+        let value: Value?
+        init(from decoder: any Decoder) throws { value = try? Value(from: decoder) }
+    }
+
     private struct Response: Decodable {
-        let algoliaDataMap: [String: Product]
+        let algoliaDataMap: [String: Lenient<Product>]
         let categories: [Block]
     }
 
@@ -50,12 +56,13 @@ nonisolated enum OfferParser {
     private struct Block: Decodable {
         let startDate: String?
         let endDate: String?
-        let content: [Section]
+        let content: [Lenient<Section>]
     }
 
     private struct Section: Decodable {
         let title: String?
-        let productIds: [String]
+        /// Fehlt bei leeren Rubriken, die ALDI manchmal stehen lässt.
+        let productIds: [String]?
     }
 
     private struct Product: Decodable {
@@ -96,14 +103,17 @@ nonisolated enum OfferParser {
         var offers: [Offer] = []
         var seen: Set<String> = []
         for block in response.categories {
-            let products = block.content.flatMap(\.productIds).compactMap { response.algoliaDataMap[$0] }
+            let content = block.content.compactMap(\.value).map { section in
+                (title: section.title, products: (section.productIds ?? []).compactMap { response.algoliaDataMap[$0]?.value })
+            }
+            let products = content.flatMap(\.products)
             // Lebensmittel und Drogerie tragen fast immer einen Grundpreis, Handtücher und Töpfe nie.
             let withBasePrice = products.count(where: { !($0.currentPrice?.basePrice ?? []).isEmpty })
             guard !products.isEmpty, withBasePrice * 2 >= products.count else { continue }
             let from = block.startDate.flatMap { day($0, calendar: calendar) }
             let until = block.endDate.flatMap { day($0, calendar: calendar) }.flatMap { endOfDay($0, calendar: calendar) }
-            let sections = block.content.flatMap { section in
-                section.productIds.compactMap { response.algoliaDataMap[$0] }.map { (product: $0, category: categoryName(section.title)) }
+            let sections = content.flatMap { section in
+                section.products.map { (product: $0, category: categoryName(section.title)) }
             }
             for (product, category) in sections {
                 guard let price = product.currentPrice, seen.insert(product.objectID).inserted else { continue }

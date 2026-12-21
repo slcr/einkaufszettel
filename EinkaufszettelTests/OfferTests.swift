@@ -38,6 +38,7 @@ struct OfferTests {
                 "9001": product("9001", "Badematte", brand: nil, price: 7.99, strike: nil, base: false),
                 "9002": product("9002", "Pyjama", brand: nil, price: 9.99, strike: nil, base: false),
                 "8001": product("8001", "Avocado", brand: nil, price: 0.77, strike: 0.88, base: false),
+                "kaputt": ["objectID": 1],
             ],
             "categories": [
                 ["title": "Aktion Mo. 21.12.", "startDate": "2026-12-21", "endDate": "2026-12-26",
@@ -48,7 +49,8 @@ struct OfferTests {
                  "content": [["title": "Bad", "productIds": ["9001", "9002"]]]],
                 // Dasselbe Produkt noch einmal: zählt nur beim ersten Mal.
                 ["title": "Aktion Mi. 23.12.", "startDate": "2026-12-23", "endDate": "2026-12-26",
-                 "content": [["title": "Wochenende", "productIds": ["7001"]]]],
+                 // Und wie am 21.12.2026: eine leere Rubrik ohne Titel und Artikel.
+                 "content": [["title": "Wochenende", "productIds": ["7001", "kaputt"]], [String: Any]()]],
             ],
         ]
         let api = try JSONSerialization.data(withJSONObject: [["OFFER_GET", ["req": ["week": "current"], "res": response]]])
