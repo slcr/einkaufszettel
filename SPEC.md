@@ -88,6 +88,11 @@ Stand der Abstimmung: 20.12.2026.
   Inhalt, der darunter weich unscharf ausläuft. Angebote als Raster großer, gleich hoher Kacheln (zwei
   Spalten auf dem iPhone) mit Produktfoto, Herkunft oder Marke, Name, Packung, Preis, Streichpreis
   und Rabatt.
+- Ein Tipp auf den Titel einer Rubrik klappt sie auf oder zu. Alkoholische Getränke, Fleisch, Kosmetik
+  und Tiernahrung sind bei jedem Öffnen zuerst eingeklappt (mit Anzahl); ihr Chip klappt sie auf. Ein blaues
+  Abzeichen am Titel zählt, wie viele Angebote der Rubrik auf der Liste stehen. Alkohol ist dafür immer
+  eine eigene Rubrik, auch wenn der Markt ihn unter „Getränke" führt (`Offer.displaySection`). Die Suche
+  zeigt alles.
 - Suche über beide Märkte zugleich, Treffer nach Markt: jedes Wort muss in Name, Marke, Packung,
   Rubrik oder Herkunft stehen, Groß-/Kleinschreibung und Umlaute egal.
 - Ein Tipp auf eine Kachel setzt genau dieses Produkt auf die offene Liste: ein eigener Artikel mit

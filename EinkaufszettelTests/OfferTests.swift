@@ -302,6 +302,32 @@ struct OfferTests {
         #expect(Catalog.bundled.categories.contains { $0.id == offer.categoryID })
     }
 
+    @Test(arguments: [
+        ("Havana Club Rum", "7 Jahre, 40% Vol., 0,7 l Flasche", "Getränke", true),
+        ("Krombacher Pils oder Radler", "je Kasten = 20 x 0,5 l", "Getränke", true),
+        ("Leonardi", "versch. Sorten, trocken, je 0,75 l Flasche", "Getränke", true),
+        ("Irish Whiskey / Berry", "0,7-L-Flasche · 1 Liter = 15,70 €", "Getränke", true),
+        ("Gerolsteiner Mineralwasser", "je Kasten = 12 x 0,75 l", "Getränke", false),
+        ("albi Saft, Nektar oder Fruchtsaftgetränk", "je 1 l Packung", "Getränke", false),
+        ("Fassbrause", "0,5-L-Dose · 1 Liter = 1,50 €", "Getränke", false),
+        ("Schweppes", "je 1,25 l Flasche", "Getränke", false),
+        ("Rotweinsauce", nil, "Grundnahrung", false),
+    ] as [(String, String?, String, Bool)])
+    func `alcoholic drinks get their own section`(name: String, detail: String?, section: String, alcoholic: Bool) {
+        let offer = Offer(id: "edeka:1", market: .edeka, name: name, brand: nil, detail: detail, price: 99, regularPrice: nil,
+                          discount: nil, imageURL: nil, validFrom: nil, validUntil: nil, category: section)
+        #expect(offer.displaySection == (alcoholic ? "Alkoholische Getränke" : section))
+    }
+
+    @Test func `alcohol, meat, cosmetics and pet food start collapsed`() {
+        for title in ["Alkoholische Getränke", "Fleisch & Wurst", "Fleisch, Fisch & Gebäck", "Kosmetik", "Tiernahrung"] {
+            #expect(Offer.startsCollapsed(section: title), "\(title)")
+        }
+        for title in ["Alkoholfreie Getränke", "Getränke", "Obst & Gemüse", "Drogerie", "Weitere Angebote"] {
+            #expect(!Offer.startsCollapsed(section: title), "\(title)")
+        }
+    }
+
     @Test func `offers with the same name stay separate items`() {
         let persistence = Persistence(.inMemory)
         let actions = ShoppingActions(context: persistence.viewContext)

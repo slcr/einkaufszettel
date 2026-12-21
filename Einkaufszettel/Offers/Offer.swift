@@ -175,6 +175,38 @@ nonisolated extension Offer {
     ]
 }
 
+nonisolated extension Offer {
+    private static let alcoholSection = "Alkoholische Getränke"
+
+    /// Die Rubrik in der Angebots-Ansicht: die des Markts, nur sind alkoholische Getränke immer eine
+    /// eigene. EDEKA führt sie zusammen mit Wasser und Saft unter „Getränke".
+    var displaySection: String? {
+        guard let category, Catalog.normalize(category) == "getranke" else { return category }
+        return isAlcoholic ? Self.alcoholSection : category
+    }
+
+    /// Nur für Getränke gedacht. Im Zweifel nein, dann bleibt das Angebot sichtbar.
+    private var isAlcoholic: Bool {
+        let words = [brand, name, detail].compactMap(\.self).joined(separator: " ").replacing(/[-\/,„“”()]/, with: " ")
+        let text = " \(Catalog.normalize(words)) "
+        func has(_ keys: [String]) -> Bool { keys.contains { text.contains($0) } }
+        if has(["% vol"]) { return true }
+        if has(["wasser", "saft", "nektar", "limo ", "limonade", "cola", "spezi ", "fanta", "sprite", "energy",
+                "brause", "eistee", "schorle", "sirup"]) { return false }
+        // Wein, Sekt und Schnaps verraten sich oft nur durch die Flasche.
+        return has(["bier ", "pils", "radler", " hell ", "weizen", "kolsch", "corona", "heineken", "wein", "sekt",
+                    "prosecco", "champagne", "cremant", "aperit", "whisk", "vodka", "wodka", " rum ", " gin ",
+                    "likor", "0 7 l flasche", "0 75 l flasche"])
+    }
+
+    /// Rubriken, die der Haushalt fast nie braucht, sind beim Öffnen eingeklappt: Alkohol, Fleisch,
+    /// Kosmetik, Tiernahrung.
+    static func startsCollapsed(section title: String) -> Bool {
+        let title = Catalog.normalize(title)
+        return ["alkoholisch", "fleisch", "wurst", "kosmetik", "tiernahrung", "tierbedarf", "tierfutter"].contains { title.contains($0) }
+    }
+}
+
 extension Market {
     /// Der Markt eines Artikels aus der Angebotsliste, sonst `nil`.
     init?(itemKey key: String) {

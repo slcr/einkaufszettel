@@ -55,6 +55,8 @@ Seitenleiste (⇧⌘A).
 
 - **Stöbern**: nach den Rubriken des Markts sortiert, mit Produktfoto, Packung und Preis, dazu
   Streichpreis und Rabatt, wenn der Markt sie nennt. „ab Mi" heißt: gilt erst später in der Woche.
+- **Einklappen**: Ein Tipp auf den Titel klappt eine Rubrik zu oder auf. Alkohol, Fleisch, Kosmetik und
+  Tiernahrung sind beim Öffnen zugeklappt. Ein blaues Abzeichen am Titel zählt, was daraus auf der Liste steht.
 - **Suchen**: über beide Märkte zugleich, nach Name, Marke, Packung, Rubrik oder Herkunft.
 - **Auf die Liste**: Ein Tipp setzt genau dieses Produkt samt Foto auf die offene Liste, ein zweiter
   nimmt es wieder herunter. In der Liste steht es in seiner Kategorie, mit einem Abzeichen des Markts.

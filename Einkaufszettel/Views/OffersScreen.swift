@@ -19,6 +19,8 @@ struct OffersScreen: View {
     @State private var removeCount = 0
     /// Sucht in beiden Märkten zugleich.
     @State private var query = ""
+    /// Rubriken, die seit dem Öffnen umgeklappt wurden; sonst gilt `Offer.startsCollapsed`.
+    @State private var toggledSections: Set<String> = []
 
     private static let otherTitle = "Weitere Angebote"
     private static let topID = "oben"
@@ -31,21 +33,22 @@ struct OffersScreen: View {
         }
         let text = Catalog.normalize(title)
         let table: [([String], String)] = [
-            (["obst", "gemuese"], "carrot"),
+            (["obst", "gemuse"], "carrot"),
             (["fleisch", "wurst", "fisch"], "fish"),
-            (["molkerei", "kaese", "gekuehlt"], "refrigerator"),
-            (["tiefkuehl"], "snowflake"),
-            (["getraenk"], "waterbottle"),
-            (["snack", "suess", "knabber", "nasch"], "popcorn"),
-            (["brot", "gebaeck", "back"], "birthday.cake"),
+            (["molkerei", "kase", "gekuhlt"], "refrigerator"),
+            (["tiefkuhl"], "snowflake"),
+            (["alkoholisch"], "wineglass"),
+            (["getrank"], "waterbottle"),
+            (["snack", "suss", "knabber", "nasch"], "popcorn"),
+            (["brot", "geback", "back"], "birthday.cake"),
             (["grundnahrung", "haltbar", "vorrat"], "cabinet"),
-            (["fruehstueck"], "cup.and.saucer"),
+            (["fruhstuck"], "cup.and.saucer"),
             (["drogerie", "kosmetik", "bad"], "cross.case"),
             (["tier"], "pawprint"),
             (["pflanze", "garten"], "leaf"),
             (["mode", "kleid"], "tshirt"),
             (["schlafzimmer"], "bed.double"),
-            (["kueche"], "frying.pan"),
+            (["kuche"], "frying.pan"),
             (["haushalt", "wohnen"], "house"),
             (["gourmet"], "star"),
         ]
@@ -80,11 +83,24 @@ struct OffersScreen: View {
         var titles: [String] = []
         var grouped: [String: [Offer]] = [:]
         for offer in offers {
-            let title = offer.category ?? Self.otherTitle
+            let title = offer.displaySection ?? Self.otherTitle
             if grouped[title] == nil { titles.append(title) }
             grouped[title, default: []].append(offer)
         }
         return titles.map { ($0, grouped[$0] ?? []) }
+    }
+
+    private func toggleKey(_ title: String) -> String { "\(market.rawValue):\(title)" }
+
+    /// Beim Suchen ist nichts eingeklappt, sonst fehlten Treffer.
+    private func isCollapsed(_ title: String) -> Bool {
+        !isSearching && Offer.startsCollapsed(section: title) != toggledSections.contains(toggleKey(title))
+    }
+
+    /// Bewusst ohne Animation: das lazy Raster kennt die Lage der Kacheln außerhalb des Bildschirms nicht
+    /// und ließe sie und die Titel mal von oben, mal von unten hereinfahren. Nur der Pfeil dreht sich.
+    private func toggle(_ title: String) {
+        toggledSections.formSymmetricDifference([toggleKey(title)])
     }
 
     var body: some View {
@@ -156,16 +172,12 @@ struct OffersScreen: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], alignment: .leading, spacing: 12) {
                         ForEach(sections, id: \.title) { section in
                             Section {
-                                ForEach(section.offers) { offer in
+                                ForEach(isCollapsed(section.title) ? [] : section.offers) { offer in
                                     tile(offer, store: store, counts: counts, now: now)
                                 }
                             } header: {
-                                Label(section.title, systemImage: symbol(for: section.title))
-                                    .font(.title3.weight(.bold))
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, 4)
-                                    .padding(.top, 8)
-                                    .accessibilityAddTraits(.isHeader)
+                                sectionHeader(section.title, count: section.offers.count,
+                                              onList: section.offers.count { counts[$0.itemKey, default: 0] > 0 })
                                     .id(section.title)
                             }
                         }
@@ -184,12 +196,61 @@ struct OffersScreen: View {
             .safeAreaBar(edge: .top, spacing: 0) {
                 if !isSearching {
                     header(sections: sections, store: store) { title in
-                        withAnimation(.snappy) { proxy.scrollTo(title, anchor: .top) }
+                        if isCollapsed(title) { toggle(title) }
+                        // Erst im nächsten Durchlauf, damit nur das Scrollen animiert, nicht das Aufklappen.
+                        Task { withAnimation(.snappy) { proxy.scrollTo(title, anchor: .top) } }
                     }
                 }
             }
             .onChange(of: market) { proxy.scrollTo(Self.topID, anchor: .top) }
             .onChange(of: query) { proxy.scrollTo(Self.topID, anchor: .top) }
+        }
+    }
+
+    /// Titel einer Rubrik; ein Tipp klappt sie auf oder zu. Das Abzeichen zählt die Angebote daraus, die auf
+    /// der Liste stehen, damit man sie auch zugeklappt sieht.
+    @ViewBuilder
+    private func sectionHeader(_ title: String, count: Int, onList: Int) -> some View {
+        let label = Label(title, systemImage: symbol(for: title))
+            // Wie die Kategorien der Liste.
+            .font(.headline)
+            .foregroundStyle(.secondary)
+        if isSearching {
+            label
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
+                .padding(.top, 8)
+                .accessibilityAddTraits(.isHeader)
+        } else {
+            let collapsed = isCollapsed(title)
+            Button {
+                toggle(title)
+            } label: {
+                HStack(spacing: 8) {
+                    label
+                    if onList > 0 { CountBadge(count: onList) }
+                    Spacer(minLength: 0)
+                    if collapsed {
+                        Text(count, format: .number)
+                            .font(.subheadline)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                    Image(systemName: "chevron.down")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(collapsed ? -90 : 0))
+                        .animation(.snappy(duration: 0.2), value: collapsed)
+                }
+                .padding(.horizontal, 4)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title)
+            .accessibilityValue("\(count) Angebote, \(onList > 0 ? "\(onList) auf der Liste, " : "")\(collapsed ? "eingeklappt" : "ausgeklappt")")
+            .accessibilityAddTraits([.isHeader, .isButton])
         }
     }
 
@@ -290,20 +351,21 @@ private struct OfferTile: View {
     let add: () -> Void
     let remove: () -> Void
 
-    /// Platz für Marke, zwei Zeilen Name und zwei Zeilen Packung: alle Kacheln gleich hoch.
-    @ScaledMetric(relativeTo: .subheadline) private var textHeight = 94
+    /// Platz für vier Zeilen, damit alle Kacheln gleich hoch sind: Marke und Name gehen vor, die Packung
+    /// bekommt den Rest (eine oder zwei Zeilen).
+    @ScaledMetric(relativeTo: .subheadline) private var textHeight = 78
 
     private var isOnList: Bool { count > 0 }
 
     var body: some View {
         Button(action: isOnList ? remove : add) {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 6) {
                 OfferImage(url: offer.imageURL) {
                     ItemIcon(name: entry.name, catalogID: entry.catalogID, categoryID: entry.categoryID,
-                             custom: entry.icon, size: 88)
+                             custom: entry.icon, size: 80)
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 130)
+                .frame(height: 96)
                 .overlay(alignment: .bottomLeading) {
                     if let discount = offer.discount {
                         Text(discount)
@@ -320,16 +382,20 @@ private struct OfferTile: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
+                            .layoutPriority(1)
                     }
                     Text(offer.name)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
                         .lineLimit(2)
+                        .layoutPriority(1)
                     if let detail = offer.detail {
                         Text(detail)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
+                            // Lieber etwas kleiner als ein abgeschnittener Grundpreis.
+                            .minimumScaleFactor(0.85)
                     }
                 }
                 .frame(height: textHeight, alignment: .topLeading)
@@ -355,7 +421,7 @@ private struct OfferTile: View {
                     }
                 }
             }
-            .padding(12)
+            .padding(10)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Theme.card, in: .rect(cornerRadius: Theme.cardRadius))
             .overlay {
@@ -443,7 +509,7 @@ private struct OfferImage<Fallback: View>: View {
 /// Die Produktfotos der Angebote, verkleinert auf Kachelgröße. Im Speicher für die Sitzung, auf der
 /// Platte über den eigenen URL-Cache, damit sie beim nächsten Öffnen nicht neu geladen werden.
 enum OfferImageCache {
-    /// Längste Kante in Pixeln: die Kachel ist 130 Punkt hoch, bei dreifacher Auflösung knapp 400.
+    /// Längste Kante in Pixeln: das Bild ist 96 Punkt hoch und breiter als hoch, bei dreifacher Auflösung reichen 420.
     nonisolated private static let maxPixelSize = 420
     private static let memory: NSCache<NSURL, CGImage> = {
         let cache = NSCache<NSURL, CGImage>()
