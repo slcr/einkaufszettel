@@ -100,13 +100,82 @@ nonisolated struct Offer: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-extension Market {
-    /// Schlüssel eines Artikels aus der Angebotsliste: `angebot:<markt>:<normalisierter Name>`.
-    /// Er trennt ihn von gleichnamigen Artikeln des Zettels und merkt sich den Markt.
-    func itemKey(for name: String) -> String {
-        "angebot:\(rawValue):" + Catalog.normalize(name)
+extension Offer {
+    /// Schlüssel des Artikels auf der Liste: `angebot:<markt>:<Nummer beim Markt>`. Nicht der Name:
+    /// verschiedene Angebote heißen oft gleich (zwei Sorten „Not M*lk Drink").
+    var itemKey: String { "angebot:" + id }
+}
+
+nonisolated extension Offer {
+    /// Die Kategorie des Zettels, in die das Angebot gehört. Eindeutige Rubriken des Markts gelten
+    /// direkt. In gemischten („Haltbare Produkte", „Gourmet-Aktion") entscheidet zuerst der Name, dann
+    /// die Rubrik; was danach unklar bleibt, steht unter „Sonstiges".
+    var categoryID: String {
+        let section = Catalog.normalize(category ?? "")
+        func first(_ rules: [(String, [String])], in text: String) -> String? {
+            rules.first { $0.1.contains { text.contains($0) } }?.0
+        }
+        if let clear = first(Self.clearSections, in: section) { return clear }
+        // Mit Leerzeichen an den Rändern, damit „ eis " nur als ganzes Wort trifft.
+        let words = [brand, name].compactMap(\.self).joined(separator: " ").replacing(/[-\/,„“”()]/, with: " ")
+        let text = " \(Catalog.normalize(words)) "
+        return first(Self.nameRules, in: text)
+            ?? first(Self.mixedSections, in: section)
+            ?? first(Self.lateNameRules, in: text)
+            ?? Catalog.fallbackCategoryID
     }
 
+    // Alle Stichwörter so, wie `Catalog.normalize` schreibt: klein, ü → u, ß → ss.
+
+    private static let clearSections: [(String, [String])] = [
+        ("obst-gemuese", ["obst", "gemuse"]),
+        ("kuehlregal", ["molkerei", "kase"]),
+        ("tiefkuehl", ["tiefkuhl"]),
+        ("getraenke", ["getrank"]),
+        ("suesses", ["snack", "suss", "knabber", "nasch"]),
+        ("haushalt", ["haushalt", "tier"]),
+    ]
+
+    private static let mixedSections: [(String, [String])] = [
+        ("fleisch-fisch-veggie", ["fleisch", "fisch", "wurst"]),
+        ("kuehlregal", ["gekuhlt"]),
+        ("vorrat", ["haltbar", "grundnahrung", "vorrat"]),
+        ("brot", ["brot", "geback"]),
+        ("fruehstueck", ["fruhstuck"]),
+        ("drogerie", ["drogerie", "kosmetik"]),
+    ]
+
+    /// Der erste Treffer zählt, deshalb „Fleischkäse" vor „Käse" und „Rinderbrühe" vor „Rind".
+    private static let nameRules: [(String, [String])] = [
+        ("haushalt", ["waschmittel", "weichspul", "toilettenpapier", "kuchenrolle", "spulmittel", "klarspul",
+                      "reiniger", " wc ", "katzen", "hunde"]),
+        ("tiefkuehl", ["tiefgefroren", "tiefkuhl", "iglo ", "frosta", "langnese", "coppenrath", "ristorante",
+                       "steinofenpizza", "kroketten", "herzogin", " eis ", "zieneis", "dot cake"]),
+        ("vorrat", ["bruhe", "suppe", "sauce", "eintopf", "thunfisch"]),
+        ("fleisch-fisch-veggie", ["lachs", "garnele", "gambas", "filet", "forelle", "schinken", "wurst", "salami",
+                                  "speck", "braten", " ente ", "entenbrust", " gans ", "gansebrust", "hahnchen",
+                                  "pute", "rinder", " rind ", "schwein", "hackfleisch", " fleisch", "geniesserteller",
+                                  "cevapcici", "vegetarisch", "vegan", "plant based", "tofu"]),
+        ("fruehstueck", ["nutella", "konfiture", "marmelade", "aufstrich", "honig", "musli", "haferflocken",
+                         "granola", "flakes"]),
+        ("suesses", ["riegel", "schoko", "praline", "macarons", "konfekt", "keks", "chips"]),
+        ("kuehlregal", ["kase", "milch", "m*lk", "butter", "joghurt", "quark", "sahne", "skyr", "margarine",
+                        "mascarpone", "mozzarella", " eier ", "tortelli", "gnocchi", "antipasti", "tiramisu",
+                        "bresso", "buko", "finello", "fruchtzwerge", "streichzart"]),
+        ("brot", ["brot", "ciabatta", "baguette", "toast", "croissant", "zwieback"]),
+    ]
+
+    /// Nur ohne brauchbare Rubrik: „Tomaten" unter „Haltbare Produkte" sind eine Dose.
+    private static let lateNameRules: [(String, [String])] = [
+        ("getraenke", ["wein", " bier ", "pils", "sekt", "prosecco", "saft", "wasser", "limo", "cola"]),
+        ("drogerie", ["shampoo", "seife", "zahn", "deo", "dusch"]),
+        ("vorrat", [" tee ", "kaffee", "nudel", "reis ", "ol ", "bruschetta", "spargelspitzen", "preiselbeer"]),
+        ("obst-gemuese", ["kartoffel", "tomate", "apfel", "paprika", "gurke", "salat", "beere", "dattel", "brokkoli",
+                          "mohren", "zwiebel", "avocado", "mandarine", "orange", "zitrone", "kiwi", "mango"]),
+    ]
+}
+
+extension Market {
     /// Der Markt eines Artikels aus der Angebotsliste, sonst `nil`.
     init?(itemKey key: String) {
         let parts = key.split(separator: ":", maxSplits: 2)

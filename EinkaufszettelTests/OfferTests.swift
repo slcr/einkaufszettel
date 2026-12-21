@@ -240,20 +240,19 @@ struct OfferTests {
         #expect(OfferParser.categoryName(" ") == nil)
     }
 
-    @Test func `each offer is its own item in the offers section and is not learned`() throws {
+    @Test func `each offer is its own item in its category and is not learned`() throws {
         let persistence = Persistence(.inMemory)
         let actions = ShoppingActions(context: persistence.viewContext)
         let list = actions.createList(named: "Einkauf")
         let offers = try OfferParser.aldi(html: Self.aldiPage(), calendar: calendar)
 
-        // Kein Abgleich mit dem Katalog: eigener Artikel in der Rubrik „Angebote", Markt im Schlüssel.
+        // Kein Abgleich mit dem Katalog: eigener Artikel in seiner Kategorie, Markt im Schlüssel.
         let potatoes = actions.add(offers[0], to: list)
         #expect(potatoes.name == "Kleine Speisekartoffeln „Drillinge“")
         #expect(potatoes.catalogID == nil)
-        #expect(potatoes.categoryID == Catalog.offersCategory.id)
+        #expect(potatoes.categoryID == "obst-gemuese")
         #expect(potatoes.customIcon == nil)
         #expect(Market(itemKey: potatoes.key) == .aldi)
-        #expect(Catalog.bundled.order(ofCategory: Catalog.offersCategory.id) < Catalog.bundled.order(ofCategory: "obst-gemuese"))
 
         // Mit Marke, damit es genau dieses Produkt ist; ALDI-Marken in Großbuchstaben werden lesbar.
         let milk = actions.add(offers[2], to: list)
@@ -277,6 +276,49 @@ struct OfferTests {
         actions.takeBack(actions.entry(for: offers[2]), from: list, entirely: true)
         #expect(list.items?.contains(secondMilk) == true)
         #expect(list.items?.contains(milk) == false)
+    }
+
+    @Test(arguments: [
+        ("Rotkohl", "Obst & Gemüse", "obst-gemuese"),
+        ("Rotkohl", "Haltbare Produkte", "vorrat"),
+        ("Not M*lk Drink", "Haltbare Produkte", "kuehlregal"),
+        ("Bunte Eier", "Haltbare Produkte", "kuehlregal"),
+        ("Rinderbrühe", "Grundnahrung", "vorrat"),
+        ("Frischer Fleischkäse", nil, "fleisch-fisch-veggie"),
+        ("Gebackene Entenbrust", "Gourmet-Aktion", "fleisch-fisch-veggie"),
+        ("Mini Tortelli", "Gekühlte & tiefgekühlte Produkte", "kuehlregal"),
+        ("Kroketten XXL", "Gekühlte & tiefgekühlte Produkte", "tiefkuehl"),
+        ("Cornichons", "Tiefkühl", "tiefkuehl"),
+        ("Waschmittel", "Drogerie", "haushalt"),
+        ("Zahncreme", "Drogerie", "drogerie"),
+        ("Amaryllis", "Pflanzen", "sonstiges"),
+    ] as [(String, String?, String)])
+    func `offers land in the category they belong to`(name: String, section: String?, expected: String) {
+        let offer = Offer(id: "aldi:1", market: .aldi, name: name, brand: nil, detail: nil, price: 99, regularPrice: nil,
+                          discount: nil, imageURL: nil, validFrom: nil, validUntil: nil, category: section)
+        #expect(offer.categoryID == expected)
+        #expect(Catalog.bundled.categories.contains { $0.id == offer.categoryID })
+    }
+
+    @Test func `offers with the same name stay separate items`() {
+        let persistence = Persistence(.inMemory)
+        let actions = ShoppingActions(context: persistence.viewContext)
+        let list = actions.createList(named: "Einkauf")
+        func drink(_ id: String) -> Offer {
+            Offer(id: id, market: .aldi, name: "Not M*lk Drink", brand: "ALPRO", detail: nil, price: 149,
+                  regularPrice: 289, discount: nil, imageURL: nil, validFrom: nil, validUntil: nil)
+        }
+        let light = actions.add(drink("aldi:1"), to: list)
+        #expect(actions.item(for: actions.entry(for: drink("aldi:2")).key, in: list) == nil)
+
+        let whole = actions.add(drink("aldi:2"), to: list)
+        #expect(light != whole)
+        #expect(light.quantity == 1)
+        #expect(Market(itemKey: whole.key) == .aldi)
+        #expect(actions.mergeDuplicateItems() == 0)
+
+        actions.takeBack(actions.entry(for: drink("aldi:1")), from: list, entirely: true)
+        #expect(list.items == [whole])
     }
 }
 

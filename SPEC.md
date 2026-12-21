@@ -93,10 +93,13 @@ Stand der Abstimmung: 20.12.2026.
 - Ein Tipp auf eine Kachel setzt genau dieses Produkt auf die offene Liste: ein eigener Artikel mit
   Marke und Name („St. Albray Weichkäse", nicht „Käse") und dem Produktfoto als Bild. Jede Kachel ist
   ihr eigener Artikel, ein zweiter Tipp nimmt nur ihn wieder herunter. Herunterziehen lädt neu.
-- Angebote bleiben getrennt vom Katalog: kein Abgleich über Namen (aus „Fleischkäse" wurde sonst
-  „Käse"), kein Zusammenlegen mit Artikeln des Zettels, keine Vorschläge. Angebots-Artikel haben den
-  Schlüssel `angebot:<markt>:<name>` und stehen in der Liste in einer eigenen Rubrik „Angebote" ganz
-  oben, rechts ein kleines Abzeichen des Markts (ALDI dunkelblau, EDEKA gelb), kein Preis.
+- Angebote bleiben getrennt vom Katalog: kein Abgleich mit seinen Artikeln (aus „Fleischkäse" wurde
+  sonst „Käse"), kein Zusammenlegen mit Artikeln des Zettels, keine Vorschläge. Angebots-Artikel haben
+  den Schlüssel `angebot:<markt>:<Nummer beim Markt>` (gleichnamige Sorten bleiben getrennt).
+- In der Liste stehen sie alphabetisch zwischen den anderen Artikeln ihrer Kategorie, rechts ein
+  kleines Abzeichen des Markts (ALDI dunkelblau, EDEKA gelb), kein Preis. Die Kategorie kommt aus der
+  Rubrik des Markts; in gemischten Rubriken („Haltbare Produkte", „Gourmet-Aktion") zuerst aus
+  Stichwörtern im Namen (`Offer.categoryID`). Unklares steht unter „Sonstiges".
 - Produktfotos kommen aus einem eigenen Zwischenspeicher (Speicher und Platte), verkleinert, und
   blenden kurz ein statt hineinzuspringen.
 
