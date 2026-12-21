@@ -101,8 +101,27 @@ struct OffersScreen: View {
             .searchable(text: $query, prompt: "Angebote durchsuchen")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar(removing: .title)
             #endif
             .toolbar {
+                #if os(iOS)
+                // Titel und Zeitraum stehen zusammen links und sparen in der Leiste eine Zeile.
+                ToolbarItem(placement: .topBarLeading) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text("Angebote")
+                            .font(.title3.weight(.bold))
+                            .accessibilityAddTraits(.isHeader)
+                        if !isSearching, let store, let period = OfferText.period(of: store.offers(in: market)) {
+                            Text("gültig \(period)")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .lineLimit(1)
+                    .fixedSize()
+                }
+                .sharedBackgroundVisibility(.hidden)
+                #endif
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }
                 }
@@ -174,7 +193,7 @@ struct OffersScreen: View {
         }
     }
 
-    /// Markt wählen, Zeitraum, Sprung zu den Rubriken.
+    /// Markt wählen, Sprung zu den Rubriken; auf dem Mac dazwischen der Zeitraum.
     private func header(sections: [(title: String, offers: [Offer])], store: OfferStore, jump: @escaping (String) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Picker("Markt", selection: $market) {
@@ -185,12 +204,14 @@ struct OffersScreen: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .padding(.horizontal, 16)
+            #if os(macOS)
             if let period = OfferText.period(of: store.offers(in: market)) {
-                Text(period)
+                Text("Gültig \(period)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 20)
             }
+            #endif
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(sections, id: \.title) { section in
@@ -468,13 +489,13 @@ enum OfferImageCache {
 enum OfferText {
     private static let locale = Locale(identifier: "de_DE")
 
-    /// „Gültig 21.12. – 26.12."
+    /// „21.12. – 26.12."
     static func period(of offers: [Offer]) -> String? {
         guard let from = offers.compactMap(\.validFrom).min(),
               let until = offers.compactMap(\.validUntil).max()
         else { return nil }
         let style = Date.FormatStyle.dateTime.day(.twoDigits).month(.twoDigits).locale(locale)
-        return "Gültig \(from.formatted(style)) – \(until.formatted(style))"
+        return "\(from.formatted(style)) – \(until.formatted(style))"
     }
 
     /// Stand der Angebote und welcher Markt zuletzt nicht zu lesen war.
