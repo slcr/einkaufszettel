@@ -34,6 +34,16 @@ nonisolated enum PhotoIcon {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let photo = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
         else { return nil }
+        return render(photo)
+    }
+
+    /// Dasselbe für ein schon geladenes Bild (Ausschnitte aus dem Lidl-Prospekt).
+    @concurrent
+    static func make(from photo: CGImage) async -> Data? {
+        render(photo)
+    }
+
+    private static func render(_ photo: CGImage) -> Data? {
         let icon = subject(in: photo).flatMap(centered) ?? tile(from: photo)
         return icon.flatMap(png)
     }

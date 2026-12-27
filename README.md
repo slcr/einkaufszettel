@@ -17,13 +17,15 @@ CloudKit, optional abgeglichen mit Home Assistant. Gedacht als Ersatz für PON.
   ausgeblendet.
 - **Abhaken, ohne dass etwas verschwindet**: Abgehaktes bleibt ausgegraut stehen, bis man
   „Aufräumen" tippt oder die Liste herunterzieht.
+- **Verschieben**: Artikel gedrückt halten (Mac: Rechtsklick) und auf eine andere Liste schicken, samt
+  Anzahl, Notiz und Bild.
 - **Schnell hinzufügen**: als Liste oder als Raster, sortiert nach dem, was man oft kauft (neuere
   Käufe zählen mehr). Chips für „Häufig", „Zuletzt" und jede Kategorie.
 - **Mengen beim Tippen**: „3 Milch" oder „drei Milch" setzt gleich die Anzahl. Unbekanntes wird ein
   eigener Artikel, den sich die Liste samt Kategorie und Bild merkt.
 - **157 Katalog-Artikel mit eigenen Produktbildern**, dazu Aliasse für die Suche (Klopapier,
   Karotten …). Eigene Artikel bekommen ein Katalog-Icon oder ein freigestelltes Foto.
-- **Angebote der Woche** von ALDI Nord und einem EDEKA-Markt, mit einem Tipp auf der Liste
+- **Angebote der Woche** von ALDI Nord, Lidl und einem EDEKA-Markt, mit einem Tipp auf der Liste
   ([mehr dazu](#angebote)).
 - **Siri**: „Hey Siri, Milch auf den Einkaufszettel."
 - **Widget** zum Abhaken vom Home-Bildschirm.
@@ -57,7 +59,7 @@ Seitenleiste (⇧⌘A).
   Streichpreis und Rabatt, wenn der Markt sie nennt. „ab Mi" heißt: gilt erst später in der Woche.
 - **Einklappen**: Ein Tipp auf den Titel klappt eine Rubrik zu oder auf. Alkohol, Fleisch, Kosmetik und
   Tiernahrung sind beim Öffnen zugeklappt. Ein blaues Abzeichen am Titel zählt, was daraus auf der Liste steht.
-- **Suchen**: über beide Märkte zugleich, nach Name, Marke, Packung, Rubrik oder Herkunft.
+- **Suchen**: über alle Märkte zugleich, nach Name, Marke, Packung, Rubrik oder Herkunft.
 - **Auf die Liste**: Ein Tipp setzt genau dieses Produkt samt Foto auf die offene Liste, ein zweiter
   nimmt es wieder herunter. In der Liste steht es in seiner Kategorie, mit einem Abzeichen des Markts.
 - **Aktualisieren**: Die App lädt beim Öffnen neu, wenn der Stand älter als sechs Stunden oder vom
@@ -71,8 +73,12 @@ Seitenleiste (⇧⌘A).
 - **EDEKA**: der Prospekt eines einzelnen Markts, aus der Schnittstelle, die auch die EDEKA-App
   nutzt. Ohne Zugangsdaten oder bei einem Ausfall liest die App stattdessen die kleinere Auswahl von
   der Website des Markts.
+- **Lidl**: vom Prospektportal [marktguru.de](https://www.marktguru.de/r/lidl), weil Lidl seine
+  Filialangebote selbst nur als Bilder-Prospekt zeigt. Nur Lebensmittel, Drogerie und Haushalt. „Lidl Plus"
+  am Foto heißt: Preis nur mit der Lidl-Plus-App. Abgefragt wird immer Berlin, nicht der eigene Standort;
+  einzelne Preise können regional abweichen.
 
-Beides ist inoffiziell und kann jederzeit aufhören zu funktionieren. Dann bleiben die letzten
+Alles ist inoffiziell und kann jederzeit aufhören zu funktionieren. Dann bleiben die letzten
 Angebote stehen, solange sie gelten; der Rest der App läuft weiter.
 
 ### Den eigenen EDEKA-Markt einstellen (GLN)
@@ -93,8 +99,8 @@ es gibt keine Auswahl in der App. Für einen anderen Markt braucht es einen eige
    static let marketGLN: String? = "<13-stellige GLN>"
    ```
 
-4. In `Einkaufszettel/Offers/Offer.swift` beim Fall `.edeka` Name (`name`) und Website (`pageURL`) des
-   Markts anpassen. Die Website ist nur die Reserve, und `OfferParser` kennt nur den Aufbau der
+4. In `Einkaufszettel/Offers/Offer.swift` beim Fall `.edeka` die Website (`pageURL`) des Markts
+   anpassen. Sie ist nur die Reserve, und `OfferParser` kennt nur den Aufbau der
    bisherigen: Bei einer anders gebauten Seite gibt es ohne die Schnittstelle keine EDEKA-Angebote.
 5. `Config/Secrets.example.xcconfig` nach `Config/Secrets.xcconfig` kopieren und die Zugangsdaten
    eintragen. Woher sie kommen, steht in der Vorlage. Sie weisen die EDEKA-App aus, keinen Kunden;

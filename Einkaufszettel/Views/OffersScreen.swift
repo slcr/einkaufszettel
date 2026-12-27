@@ -17,7 +17,7 @@ struct OffersScreen: View {
     @AppStorage("offersMarket") private var market = Market.aldi
     @State private var addCount = 0
     @State private var removeCount = 0
-    /// Sucht in beiden Märkten zugleich.
+    /// Sucht in allen Märkten zugleich.
     @State private var query = ""
     /// Rubriken, die seit dem Öffnen umgeklappt wurden; sonst gilt `Offer.startsCollapsed`.
     @State private var toggledSections: Set<String> = []
@@ -29,23 +29,27 @@ struct OffersScreen: View {
     /// die Angebote selbst ordnet das nicht dem Katalog zu.
     private func symbol(for title: String) -> String {
         if let market = Market.allCases.first(where: { $0.name == title }) {
-            return market == .aldi ? "storefront" : "storefront.fill"
+            return switch market {
+            case .aldi: "storefront"
+            case .edeka: "storefront.fill"
+            case .lidl: "storefront.circle"
+            }
         }
         let text = Catalog.normalize(title)
         let table: [([String], String)] = [
             (["obst", "gemuse"], "carrot"),
             (["fleisch", "wurst", "fisch"], "fish"),
-            (["molkerei", "kase", "gekuhlt"], "refrigerator"),
+            (["molkerei", "kase", "gekuhlt", "kuhlregal"], "refrigerator"),
             (["tiefkuhl"], "snowflake"),
             (["alkoholisch"], "wineglass"),
             (["getrank"], "waterbottle"),
             (["snack", "suss", "knabber", "nasch"], "popcorn"),
             (["brot", "geback", "back"], "birthday.cake"),
             (["grundnahrung", "haltbar", "vorrat"], "cabinet"),
-            (["fruhstuck"], "cup.and.saucer"),
+            (["fruhstuck", "kaffee"], "cup.and.saucer"),
             (["drogerie", "kosmetik", "bad"], "cross.case"),
             (["tier"], "pawprint"),
-            (["pflanze", "garten"], "leaf"),
+            (["pflanze", "garten", "vegan"], "leaf"),
             (["mode", "kleid"], "tshirt"),
             (["schlafzimmer"], "bed.double"),
             (["kuche"], "frying.pan"),
@@ -301,9 +305,10 @@ struct OffersScreen: View {
     private func takePhoto(of offer: Offer, for item: ListItem) {
         guard item.catalogID == nil, item.photo == nil, let url = offer.imageURL else { return }
         Task {
-            guard let image = await OfferImageCache.load(url), let png = PhotoIcon.product(image),
-                  !item.isDeleted, item.photo == nil
-            else { return }
+            guard let image = await OfferImageCache.load(url) else { return }
+            let png = offer.market.hasCutoutPhotos ? PhotoIcon.product(image) : await PhotoIcon.make(from: image)
+            // Inzwischen kann der Artikel wieder herunter oder auf eine andere Liste verschoben sein.
+            guard let png, item.managedObjectContext != nil, !item.isDeleted, item.photo == nil else { return }
             actions.setIcon(.photo(png), for: item)
         }
     }
@@ -360,7 +365,7 @@ private struct OfferTile: View {
     var body: some View {
         Button(action: isOnList ? remove : add) {
             VStack(alignment: .leading, spacing: 6) {
-                OfferImage(url: offer.imageURL) {
+                OfferImage(url: offer.imageURL, isCutout: offer.market.hasCutoutPhotos) {
                     ItemIcon(name: entry.name, catalogID: entry.catalogID, categoryID: entry.categoryID,
                              custom: entry.icon, size: 80)
                 }
@@ -446,6 +451,8 @@ private struct OfferTile: View {
                 .accessibilityLabel("\(entry.name) eins mehr")
             } else {
                 CountBadge(count: 0, size: .large)
+                    // Deckend: die Fotos von Lidl reichen mit farbigem Grund bis darunter.
+                    .background(Theme.card, in: .circle)
                     .padding(8)
                     .allowsHitTesting(false)
             }
@@ -460,7 +467,7 @@ private struct OfferTile: View {
     }
 
     private var accessibilityText: String {
-        var parts = [brand, offer.name, offer.detail, offer.formattedPrice].compactMap(\.self)
+        var parts = [brand, offer.name, offer.detail, offer.formattedPrice, offer.discount].compactMap(\.self)
         if let start = offer.startHint(at: now) { parts.append(start) }
         return parts.joined(separator: ", ")
     }
@@ -471,13 +478,16 @@ private struct OfferTile: View {
 /// Artikels.
 private struct OfferImage<Fallback: View>: View {
     let url: URL?
+    /// Sonst bekommt das Foto runde Ecken, weil sein Hintergrund mit zu sehen ist.
+    let isCutout: Bool
     @ViewBuilder let fallback: () -> Fallback
 
     @State private var image: CGImage?
     @State private var failed = false
 
-    init(url: URL?, @ViewBuilder fallback: @escaping () -> Fallback) {
+    init(url: URL?, isCutout: Bool, @ViewBuilder fallback: @escaping () -> Fallback) {
         self.url = url
+        self.isCutout = isCutout
         self.fallback = fallback
         _image = State(initialValue: url.flatMap(OfferImageCache.cached))
     }
@@ -488,6 +498,7 @@ private struct OfferImage<Fallback: View>: View {
                 Image(decorative: image, scale: 1)
                     .resizable()
                     .scaledToFit()
+                    .clipShape(.rect(cornerRadius: isCutout ? 0 : 8))
                     .transition(.opacity)
             } else if failed || url == nil {
                 fallback()
@@ -600,6 +611,7 @@ struct MarketBadge: View {
         switch market {
         case .aldi: .white
         case .edeka: Color(red: 0.11, green: 0.23, blue: 0.55)
+        case .lidl: Color(red: 1.0, green: 0.94, blue: 0.0)
         }
     }
 
@@ -607,6 +619,7 @@ struct MarketBadge: View {
         switch market {
         case .aldi: Color(red: 0.0, green: 0.12, blue: 0.37)
         case .edeka: Color(red: 1.0, green: 0.84, blue: 0.0)
+        case .lidl: Color(red: 0.0, green: 0.31, blue: 0.67)
         }
     }
 }

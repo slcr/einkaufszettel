@@ -19,6 +19,7 @@ final class OfferStore {
     private let fetch: @Sendable (URL) async throws -> String
     /// Der ganze Prospekt aus der Schnittstelle der EDEKA-App; `nil`: nur die Bossat-Seite.
     private let edekaApp: (@Sendable (Date) async throws -> [Offer])?
+    private let lidl: @Sendable (Date) async throws -> [Offer]
     var now: () -> Date = { Date() }
 
     private struct Cache: Codable {
@@ -29,11 +30,13 @@ final class OfferStore {
     init(
         cacheURL: URL? = OfferStore.defaultCacheURL,
         fetch: @escaping @Sendable (URL) async throws -> String = OfferStore.download,
-        edekaApp: (@Sendable (Date) async throws -> [Offer])? = OfferStore.defaultEdekaApp
+        edekaApp: (@Sendable (Date) async throws -> [Offer])? = OfferStore.defaultEdekaApp,
+        lidl: @escaping @Sendable (Date) async throws -> [Offer] = { try await LidlOffers.offers(now: $0) }
     ) {
         self.cacheURL = cacheURL
         self.fetch = fetch
         self.edekaApp = edekaApp
+        self.lidl = lidl
         if let cacheURL, let data = try? Data(contentsOf: cacheURL),
            let cache = try? JSONDecoder().decode(Cache.self, from: data) {
             apply(cache.offers)
@@ -48,8 +51,8 @@ final class OfferStore {
 
     nonisolated static var defaultCacheURL: URL? {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
-            // Neuer Name, wenn sich das Format ändert (3: mit Rubrik und Herkunft).
-            .appending(path: "Angebote-3.json")
+            // Neuer Name, wenn sich das Format ändert oder ein Markt dazukommt (4: Lidl).
+            .appending(path: "Angebote-4.json")
     }
 
     @concurrent
@@ -81,8 +84,8 @@ final class OfferStore {
         let now = now()
         let results = await withTaskGroup(of: (Market, [Offer]?).self) { group in
             for market in Market.allCases {
-                group.addTask { [fetch, edekaApp] in
-                    let offers = try? await Self.load(market, fetch: fetch, edekaApp: edekaApp, now: now)
+                group.addTask { [fetch, edekaApp, lidl] in
+                    let offers = try? await Self.load(market, fetch: fetch, edekaApp: edekaApp, lidl: lidl, now: now)
                     return (market, offers)
                 }
             }
@@ -113,14 +116,19 @@ final class OfferStore {
         _ market: Market,
         fetch: @Sendable (URL) async throws -> String,
         edekaApp: (@Sendable (Date) async throws -> [Offer])?,
+        lidl: @Sendable (Date) async throws -> [Offer],
         now: Date
     ) async throws -> [Offer] {
-        // Die App-Schnittstelle bringt den ganzen Prospekt; geht sie nicht, bleibt die Auswahl der Bossat-Seite.
-        if market == .edeka, let edekaApp, let offers = try? await edekaApp(now), !offers.isEmpty {
-            return offers
+        switch market {
+        case .aldi:
+            return try OfferParser.aldi(html: try await fetch(market.pageURL))
+        case .edeka:
+            // Die App-Schnittstelle bringt den ganzen Prospekt; geht sie nicht, bleibt die Auswahl der Bossat-Seite.
+            if let edekaApp, let offers = try? await edekaApp(now), !offers.isEmpty { return offers }
+            return try OfferParser.edeka(html: try await fetch(market.pageURL), now: now)
+        case .lidl:
+            return try await lidl(now)
         }
-        let html = try await fetch(market.pageURL)
-        return try OfferParser.offers(for: market, html: html, now: now)
     }
 
     private func apply(_ offers: [Offer]) {

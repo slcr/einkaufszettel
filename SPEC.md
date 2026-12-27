@@ -36,8 +36,11 @@ Stand der Abstimmung: 20.12.2026.
   Titel dann von der Mitte an den linken Rand und zurück, sobald der Knopf verschwindet – bei
   jedem Listennamen, nicht nur bei langen.
 - Swipe nach links löscht. Swipe nach rechts öffnet das Edit-Sheet (Name, Anzahl, optionale Notiz,
-  Kategorie, bei Freitext-Artikeln das Bild). Long-Press bzw. Rechtsklick öffnet es ebenfalls.
-  Die Anzahl stellt man dort mit denselben Knöpfen wie beim Hinzufügen ein (Minus, Zahl, Plus).
+  Kategorie, bei Freitext-Artikeln das Bild). Auf dem Mac geht beides auch per Rechtsklick.
+- Long-Press (Mac: Rechtsklick) zeigt „Verschieben", danach wählt man die Liste. Anzahl, Notiz, Bild
+  und Haken gehen mit. Steht er dort schon offen, zählt die Anzahl dazu. Die neue Liste lernt ihn, die
+  alte vergisst dieses eine Hinzufügen; so landet er künftig auch per Siri dort.
+  Die Anzahl stellt man im Edit-Sheet mit denselben Knöpfen wie beim Hinzufügen ein (Minus, Zahl, Plus).
 - Anzahl ohne Einheit. Anzahl 1 wird nicht angezeigt.
 - Ändern zwei Personen dasselbe Item, gewinnt die letzte Änderung.
 
@@ -66,8 +69,8 @@ Stand der Abstimmung: 20.12.2026.
 
 ## Angebote
 
-- Die Angebote der Woche von ALDI Nord und EDEKA Bossat, gelesen aus den öffentlichen
-  Angebotsseiten (`Einkaufszettel/Offers`). Es gibt keine offizielle Schnittstelle: Baut ein Markt
+- Die Angebote der Woche von ALDI Nord, EDEKA Bossat und Lidl, gelesen aus öffentlichen
+  Seiten (`Einkaufszettel/Offers`). Es gibt keine offizielle Schnittstelle: Baut ein Markt
   seine Seite um, bleibt seine Angebotsliste leer, der Rest der App merkt nichts.
   - ALDI: die Daten der Seite (`__NEXT_DATA__`) samt Zeitraum je Aktion. Aktionen, in denen die
     meisten Artikel keinen Grundpreis haben (Mode, Bad, Küche), fallen weg.
@@ -78,6 +81,14 @@ Stand der Abstimmung: 20.12.2026.
     Inoffiziell: tauscht EDEKA sie aus, nimmt die App die Kacheln auf `edeka-bossat.de/angebote/`
     (rund 70 Angebote). Ochtrup hat denselben Prospekt; der Trinkgut-Prospekt interessiert nicht.
     Titel wie „Frankreich - EDEKA Herzstücke - Kartoffeln Drillinge" werden zu Name und Zeile darüber.
+  - Lidl: über das Prospektportal marktguru.de (`LidlOffers`). Lidl selbst zeigt die Filialangebote nur als
+    Prospekt aus Bildern; strukturiert sind dort bloß Onlineshop und Dauerpreise. Die App liest die Schlüssel
+    aus der Marktguru-Seite und fragt damit dieselbe Schnittstelle wie die Website, immer mit deren
+    Standard-Postleitzahl (Berlin), damit kein Standort hinausgeht. Mode, Werkzeug, Geschirr und reine
+    Online-Artikel fallen weg, ebenso die übernächste Woche; sonntags steht schon die neue Woche da.
+    Preise nur mit der App tragen das Abzeichen „Lidl Plus" (mit Preis, wenn es auch ohne App
+    günstiger ist). Die Fotos sind Ausschnitte aus dem Prospekt mit farbigem Grund: die Kachel rundet
+    sie ab, für den Zettel werden sie freigestellt.
 - Die App lädt beim Start und beim Zurückkehren, höchstens alle sechs Stunden und mindestens einmal
   am Tag, und speichert nur auf dem Gerät (Caches, nicht iCloud). Fällt ein Markt aus, bleiben
   seine letzten Angebote stehen, solange sie gelten.
@@ -93,7 +104,7 @@ Stand der Abstimmung: 20.12.2026.
   Abzeichen am Titel zählt, wie viele Angebote der Rubrik auf der Liste stehen. Alkohol ist dafür immer
   eine eigene Rubrik, auch wenn der Markt ihn unter „Getränke" führt (`Offer.displaySection`). Die Suche
   zeigt alles.
-- Suche über beide Märkte zugleich, Treffer nach Markt: jedes Wort muss in Name, Marke, Packung,
+- Suche über alle Märkte zugleich, Treffer nach Markt: jedes Wort muss in Name, Marke, Packung,
   Rubrik oder Herkunft stehen, Groß-/Kleinschreibung und Umlaute egal.
 - Ein Tipp auf eine Kachel setzt genau dieses Produkt auf die offene Liste: ein eigener Artikel mit
   Marke und Name („St. Albray Weichkäse", nicht „Käse") und dem Produktfoto als Bild. Jede Kachel ist
@@ -102,7 +113,7 @@ Stand der Abstimmung: 20.12.2026.
   sonst „Käse"), kein Zusammenlegen mit Artikeln des Zettels, keine Vorschläge. Angebots-Artikel haben
   den Schlüssel `angebot:<markt>:<Nummer beim Markt>` (gleichnamige Sorten bleiben getrennt).
 - In der Liste stehen sie alphabetisch zwischen den anderen Artikeln ihrer Kategorie, rechts ein
-  kleines Abzeichen des Markts (ALDI dunkelblau, EDEKA gelb), kein Preis. Die Kategorie kommt aus der
+  kleines Abzeichen des Markts (ALDI dunkelblau, EDEKA gelb, Lidl blau mit gelber Schrift), kein Preis. Die Kategorie kommt aus der
   Rubrik des Markts; in gemischten Rubriken („Haltbare Produkte", „Gourmet-Aktion") zuerst aus
   Stichwörtern im Namen (`Offer.categoryID`). Unklares steht unter „Sonstiges".
 - Produktfotos kommen aus einem eigenen Zwischenspeicher (Speicher und Platte), verkleinert, und

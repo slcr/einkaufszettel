@@ -1,20 +1,22 @@
 import Foundation
 
-// Angebote der Woche aus den Märkten, in denen der Haushalt einkauft. Es gibt dafür keine
-// Schnittstelle: die App liest die öffentlichen Angebotsseiten (siehe `OfferParser`). Baut ein
+// Angebote der Woche aus den Märkten, in denen der Haushalt einkauft. Es gibt dafür keine offizielle
+// Schnittstelle, siehe `OfferParser`, `EdekaAppAPI` und `LidlOffers`. Baut ein
 // Markt seine Seite um, bleibt seine Angebotsliste leer; der Rest der App merkt davon nichts.
 
 /// Ein Markt, dessen Angebote die App liest.
 nonisolated enum Market: String, Codable, CaseIterable, Identifiable, Sendable {
     case aldi
     case edeka
+    case lidl
 
     var id: Self { self }
 
     var name: String {
         switch self {
-        case .aldi: "ALDI Nord"
-        case .edeka: "EDEKA Bossat"
+        case .aldi: "Aldi"
+        case .edeka: "Edeka"
+        case .lidl: "Lidl"
         }
     }
 
@@ -23,13 +25,19 @@ nonisolated enum Market: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .aldi: "ALDI"
         case .edeka: "EDEKA"
+        case .lidl: "LIDL"
         }
     }
+
+    /// Zeigt der Markt freigestellte Produktfotos? Die von Lidl sind Ausschnitte aus dem Prospekt.
+    var hasCutoutPhotos: Bool { self != .lidl }
 
     var pageURL: URL {
         switch self {
         case .aldi: URL(string: "https://www.aldi-nord.de/angebote.html")!
         case .edeka: URL(string: "https://edeka-bossat.de/angebote/")!
+        // Nicht Lidl selbst, siehe `LidlOffers`.
+        case .lidl: URL(string: "https://www.marktguru.de/r/lidl")!
         }
     }
 }
@@ -56,6 +64,8 @@ nonisolated struct Offer: Codable, Hashable, Identifiable, Sendable {
     var category: String? = nil
     /// Herkunft bei Obst und Gemüse („Frankreich"); nur aus der EDEKA-App.
     var origin: String? = nil
+    /// Die Kategorie des Zettels, wenn die Quelle sie sicher kennt; sonst entscheidet `categoryID` nach Rubrik und Name.
+    var fixedCategoryID: String? = nil
 
     /// Die Marke lesbar: ALDI schreibt sie in Großbuchstaben („BÄRENMARKE"), kurze wie „EDEKA" bleiben.
     var displayBrand: String? {
@@ -111,6 +121,7 @@ nonisolated extension Offer {
     /// direkt. In gemischten („Haltbare Produkte", „Gourmet-Aktion") entscheidet zuerst der Name, dann
     /// die Rubrik; was danach unklar bleibt, steht unter „Sonstiges".
     var categoryID: String {
+        if let fixedCategoryID { return fixedCategoryID }
         let section = Catalog.normalize(category ?? "")
         func first(_ rules: [(String, [String])], in text: String) -> String? {
             rules.first { $0.1.contains { text.contains($0) } }?.0

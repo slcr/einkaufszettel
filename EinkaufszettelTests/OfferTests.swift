@@ -156,7 +156,7 @@ struct OfferTests {
             if edekaFails.value { throw URLError(.notConnectedToInternet) }
             return edeka
         }
-        let store = OfferStore(cacheURL: cache, fetch: fetch, edekaApp: nil)
+        let store = OfferStore(cacheURL: cache, fetch: fetch, edekaApp: nil, lidl: { _ in [] })
         store.now = { date(2026, 12, 21) }
         await store.refresh()
         #expect(store.current().count == 5)
@@ -169,10 +169,93 @@ struct OfferTests {
         #expect(store.offers(in: .edeka).count == 2)
 
         // Ein neuer Start liest den Stand aus dem Cache, abgelaufene Angebote fallen weg.
-        let reopened = OfferStore(cacheURL: cache, fetch: fetch, edekaApp: nil)
+        let reopened = OfferStore(cacheURL: cache, fetch: fetch, edekaApp: nil, lidl: { _ in [] })
         #expect(reopened.current().count == 5 || reopened.current().isEmpty)
         reopened.now = { date(2026, 12, 27) }
         #expect(reopened.current().isEmpty)
+    }
+
+    @Test func `a failing Lidl source leaves the other markets alone`() async throws {
+        let aldi = try Self.aldiPage()
+        let edeka = Self.edekaPage
+        let store = OfferStore(cacheURL: nil, fetch: { $0 == Market.aldi.pageURL ? aldi : edeka }, edekaApp: nil,
+                               lidl: { _ in throw URLError(.badServerResponse) })
+        store.now = { date(2026, 12, 21) }
+        await store.refresh()
+        #expect(store.failedMarkets == [.lidl])
+        #expect(store.current().count == 5)
+    }
+
+    // MARK: Lidl
+
+    /// Wie die Schnittstelle von Marktguru (gekürzt).
+    static func lidlResponse() throws -> Data {
+        func item(_ id: Int, _ name: String, brand: String = "thisisnobrand123", _ text: String, price: Double,
+                  reference: Double = 0, unit: String = "kg", plus: Bool = false, from: String = "2026-12-27T23:00:00Z",
+                  categories: [[Int]], retailer: String = "lidl") -> [String: Any] {
+            ["id": id, "product": ["name": name], "brand": ["name": brand], "description": text, "price": price,
+             "oldPrice": NSNull(), "referencePrice": reference, "unit": ["shortName": unit],
+             "requiresLoyalityMembership": plus, "validityDates": [["from": from, "to": "2027-01-02T22:59:59Z"]],
+             "categories": categories.map { ["parentId": $0[0], "id": $0[1]] }, "advertisers": [["uniqueName": retailer]]]
+        }
+        let results: [Any] = [
+            item(1, "Putenbrustschnitzel", brand: "Metzgerfrisch", "HINWEIS: MIT LIDL PLUS APP  Je 500 g; Normalpreis: 5.59",
+                 price: 4.69, reference: 9.38, plus: true, categories: [[103, 310]]),
+            item(2, "Energy Drink", brand: "Red Bull", "HINWEIS: MIT LIDL PLUS APP 17.99 € Je 24x 0,25 l zzgl. 6.00 Pfand",
+                 price: 19.99, reference: 3.33, unit: "l", categories: [[69, 359]]),
+            item(3, "Back\u{00AD} Käse", brand: "Alpenhain", "Gekühlt. Je 200 g", price: 1.99, reference: 9.95, categories: [[107, 163]]),
+            item(4, "Kiwi", "Details im Prospekt", price: 3.29, reference: 3.29, unit: "Stk", categories: [[149, 444]]),
+            item(5, "Vegane Schokolade", "Je 100 g", price: 1.49, categories: [[16, 132], [20, 151]]),
+            item(6, "Chicken-Nuggets", "Tiefgefroren. Je 1 kg", price: 4.99, reference: 4.99, categories: [[112, 336]]),
+            item(7, "Ananas", "HINWEIS: MIT LIDL PLUS APP  lose Ursprung: Costa Rica/ Ecuador Klasse I Normalpreis: 1.49 kg",
+                 price: 1.29, reference: 1.29, plus: true, categories: [[149, 444]]),
+            // Fallen weg: Kleidung, Putzgerät, nur online, übernächste Woche, anderer Markt, kaputt.
+            item(10, "Damen-Skijacke", "Details im Prospekt", price: 24.99, categories: [[427, 476]]),
+            item(11, "Mop-Set", "Details im Prospekt", price: 34.99, categories: [[50, 417]]),
+            item(12, "Pink Gin", "HINWEIS: NUR ONLINE VERFÜGBAR 40 % vol Je 0,5 l", price: 7.99, categories: [[364, 494]]),
+            item(13, "Heidelbeeren", "Je 300 g", price: 2.49, from: "2027-01-03T23:00:00Z", categories: [[149, 442]]),
+            item(14, "Milch", "Je 1 l", price: 0.99, categories: [[107, 162]], retailer: "kaufland"),
+            ["id": 15],
+        ]
+        return try JSONSerialization.data(withJSONObject: ["results": results, "totalResults": results.count])
+    }
+
+    @Test func `Lidl offers are sorted into sections, without non-food, online-only and later weeks`() throws {
+        // Sonntag: gezeigt wird schon die Woche ab morgen.
+        let offers = try LidlOffers.parse(Self.lidlResponse(), now: date(2026, 12, 27), calendar: calendar)
+        #expect(offers.map(\.name) == ["Ananas", "Kiwi", "Back Käse", "Putenbrustschnitzel", "Chicken-Nuggets", "Energy Drink", "Vegane Schokolade"])
+        #expect(offers.map(\.categoryID) == ["obst-gemuese", "obst-gemuese", "kuehlregal", "fleisch-fisch-veggie", "tiefkuehl", "getraenke", "suesses"])
+
+        #expect(offers[0].origin == "Costa Rica/Ecuador")
+        #expect(offers[0].detail == "lose")
+        #expect(offers[0].regularPrice == 149)
+
+        let kiwi = offers[1]
+        #expect(kiwi.brand == nil)
+        #expect(kiwi.detail == nil)
+        #expect(kiwi.validFrom == calendar.startOfDay(for: date(2026, 12, 28)))
+
+        // Preis nur mit der App: das Abzeichen sagt es, der normale Preis steht daneben.
+        let turkey = offers[3]
+        #expect(turkey.id == "lidl:1")
+        #expect(turkey.itemName == "Metzgerfrisch Putenbrustschnitzel")
+        #expect(turkey.price == 469)
+        #expect(turkey.regularPrice == 559)
+        #expect(turkey.discount == "Lidl Plus")
+        #expect(turkey.detail == "Je 500 g · 1 kg = 9,38\u{00A0}€")
+        #expect(offers[5].price == 1999)
+        #expect(offers[5].discount == "Lidl Plus 17,99 €")
+        #expect(offers[5].detail == "Je 24x 0,25 l zzgl. 6,00 Pfand · 1 l = 3,33\u{00A0}€")
+        #expect(Market(itemKey: turkey.itemKey) == .lidl)
+        #expect(Offer.startsCollapsed(section: turkey.displaySection ?? ""))
+    }
+
+    @Test func `a changed Lidl source is an error, not an empty week`() throws {
+        #expect(throws: OfferParser.Failure.self) { try LidlOffers.keys(in: "<html></html>") }
+        #expect(throws: OfferParser.Failure.self) { try LidlOffers.parse(Data(#"{"results":[]}"#.utf8), now: date(2026, 12, 27)) }
+        let keys = try LidlOffers.keys(in: #"{"config":{"apiKey":"a+b=","clientKey":"c/d="}}"#)
+        #expect(keys.api == "a+b=")
+        #expect(keys.client == "c/d=")
     }
 
     // MARK: EDEKA-App
@@ -215,7 +298,7 @@ struct OfferTests {
         let store = OfferStore(cacheURL: nil, fetch: fetch, edekaApp: { _ in
             if appFails.value { throw URLError(.userAuthenticationRequired) }
             return app
-        })
+        }, lidl: { _ in [] })
         store.now = { date(2026, 12, 21) }
         await store.refresh()
         #expect(store.offers(in: .edeka).map(\.name) == ["Feldsalat", "Kartoffeln Drillinge"])

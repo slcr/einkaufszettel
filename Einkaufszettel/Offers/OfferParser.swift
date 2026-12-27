@@ -1,6 +1,6 @@
 import Foundation
 
-/// Liest die Angebote aus den öffentlichen Angebotsseiten der Märkte.
+/// Liest die Angebote aus den öffentlichen Angebotsseiten von ALDI und EDEKA (Lidl: `LidlOffers`).
 ///
 /// - ALDI Nord baut die Seite mit Next.js; die Angebote stehen samt Zeitraum und Rubrik als JSON in
 ///   `__NEXT_DATA__`. Rubriken ohne Lebensmittel (Mode, Bad, Küche …) fallen weg.
@@ -10,13 +10,6 @@ nonisolated enum OfferParser {
     enum Failure: Error, Equatable {
         /// Die Seite sieht anders aus als erwartet.
         case unexpectedPage(String)
-    }
-
-    static func offers(for market: Market, html: String, now: Date = Date(), calendar: Calendar = .current) throws -> [Offer] {
-        switch market {
-        case .aldi: try aldi(html: html, calendar: calendar)
-        case .edeka: try edeka(html: html, now: now, calendar: calendar)
-        }
     }
 
     // MARK: ALDI Nord
@@ -39,12 +32,6 @@ nonisolated enum OfferParser {
         }
 
         private struct Wrapper: Decodable { let res: Response }
-    }
-
-    /// Ein Eintrag, der fehlen oder anders aussehen darf: dann fällt nur er weg, nicht die ganze Seite.
-    private struct Lenient<Value: Decodable>: Decodable {
-        let value: Value?
-        init(from decoder: any Decoder) throws { value = try? Value(from: decoder) }
     }
 
     private struct Response: Decodable {
@@ -241,6 +228,12 @@ nonisolated enum OfferParser {
         for (entity, character) in named { result = result.replacingOccurrences(of: entity, with: character) }
         return result
     }
+}
+
+/// Ein Eintrag, der fehlen oder anders aussehen darf: dann fällt nur er weg, nicht die ganze Seite.
+nonisolated struct Lenient<Value: Decodable>: Decodable {
+    let value: Value?
+    init(from decoder: any Decoder) throws { value = try? Value(from: decoder) }
 }
 
 nonisolated private extension String {
