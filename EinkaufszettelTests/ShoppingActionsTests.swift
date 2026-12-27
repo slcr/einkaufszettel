@@ -59,6 +59,53 @@ struct ShoppingActionsTests {
         #expect(stat("frei:zahnseide")?.addCount == 1)
     }
 
+    /// Teilt ein anderes Gerät eine Liste, zieht sie in iCloud um: der Import löscht sie und legt sie mit
+    /// derselben UUID neu an. Ein offenes Menü kennt dann nur noch die alte.
+    private func recreateLikeCloudKit(_ uuid: UUID) async throws {
+        let background = persistence.container.newBackgroundContext()
+        try await background.perform {
+            let request = NSFetchRequest<ShoppingList>(entityName: "ShoppingList")
+            request.predicate = NSPredicate(format: "uuid == %@", uuid as CVarArg)
+            for old in try background.fetch(request) { background.delete(old) }
+            let new = ShoppingList(context: background)
+            new.uuid = uuid
+            new.name = "Drogerie"
+            new.createdAt = Date()
+            try background.save()
+        }
+    }
+
+    @Test(arguments: [true, false])
+    func `moving to a list that iCloud just recreated never loses the item`(merged: Bool) async throws {
+        let drugstore = actions.createList(named: "Drogerie")
+        let uuid = try #require(drugstore.uuid)
+        let item = add("Zahnseide")
+        persistence.viewContext.automaticallyMergesChangesFromParent = merged
+        try await recreateLikeCloudKit(uuid)
+        if merged {
+            for _ in 0..<100 where drugstore.managedObjectContext != nil && !drugstore.isDeleted {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+        }
+
+        actions.move(item, to: drugstore)
+
+        let check = persistence.container.newBackgroundContext()
+        let names = try await check.perform {
+            try check.fetch(NSFetchRequest<ListItem>(entityName: "ListItem")).map { "\($0.list?.name ?? "-"): \($0.name)" }
+        }
+        #expect(names == ["Drogerie: Zahnseide"])
+    }
+
+    @Test func `moving to a deleted list leaves the item where it was`() {
+        let drugstore = actions.createList(named: "Drogerie")
+        let item = add("Zahnseide")
+        actions.delete(drugstore)
+        #expect(actions.move(item, to: drugstore) == nil)
+        #expect(list.items == [item])
+        #expect(stat("frei:zahnseide")?.addCount == 1)
+    }
+
     @Test func `moving onto an open item adds up, onto a done one reopens it`() throws {
         let drugstore = actions.createList(named: "Drogerie")
         let entry = actions.entry(for: "Zahnpasta", in: drugstore)

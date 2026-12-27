@@ -167,7 +167,11 @@ struct ListScreen: View {
         if !targets.isEmpty {
             Menu("Verschieben", systemImage: "arrow.left.arrow.right") {
                 ForEach(targets) { target in
-                    Button(target.name) { actions.move(item, to: target) }
+                    // Die UUID festhalten, nicht die Liste: iCloud kann sie neu anlegen, während das Menü offen ist.
+                    let id = target.uuid
+                    Button(target.name) {
+                        if let current = actions.list(withID: id) { actions.move(item, to: current) }
+                    }
                 }
             }
         }

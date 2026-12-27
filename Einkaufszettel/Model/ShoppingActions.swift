@@ -69,6 +69,15 @@ struct ShoppingActions {
         return (try? context.fetch(request)) ?? []
     }
 
+    /// Die Liste, wie sie jetzt im Store steht. Ein festgehaltenes Objekt kann veraltet sein: wird eine
+    /// Liste geteilt, löscht der iCloud-Import sie und legt sie mit derselben UUID neu an.
+    func list(withID uuid: UUID?) -> ShoppingList? {
+        guard let uuid else { return nil }
+        let request = NSFetchRequest<ShoppingList>(entityName: "ShoppingList")
+        request.predicate = NSPredicate(format: "uuid == %@", uuid as CVarArg)
+        return (try? context.fetch(request))?.first { !$0.isDeleted }
+    }
+
     /// Die Liste für das Widget: die dort gewählte, sonst „Einkauf", sonst die erste.
     func list(forWidget uuid: String?) -> ShoppingList? {
         let lists = lists()
@@ -223,7 +232,8 @@ struct ShoppingActions {
     /// Verknüpfung mit Home Assistant gehört zur alten Liste.
     @discardableResult
     func move(_ item: ListItem, to target: ShoppingList) -> ListItem? {
-        guard let source = item.list, source != target else { return nil }
+        // Gibt es das Ziel nicht mehr, bleibt der Artikel, wo er ist: auf einer gelöschten Liste wäre er verloren.
+        guard let source = item.list, let target = list(withID: target.uuid), source != target else { return nil }
         let learned = stats(for: item.key, in: target).first
         let entry = Entry(key: item.key, name: item.name, catalogID: item.catalogID,
                           categoryID: learned?.categoryID ?? item.categoryID, icon: item.customIcon)
