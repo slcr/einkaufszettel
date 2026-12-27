@@ -7,6 +7,8 @@ struct ListScreen: View {
     @ObservedObject var list: ShoppingList
     @Environment(\.managedObjectContext) private var context
     @FetchRequest private var items: FetchedResults<ListItem>
+    @FetchRequest(sortDescriptors: [SortDescriptor(\ShoppingList.sortIndex), SortDescriptor(\ShoppingList.createdAt)])
+    private var lists: FetchedResults<ShoppingList>
 
     @State private var isAdding = false
     @State private var editing: ListItem?
@@ -133,8 +135,12 @@ struct ListScreen: View {
                                 .tint(.accentColor)
                         }
                         .contextMenu {
+                            moveMenu(for: item)
+                            #if os(macOS)
+                            // Auf iPhone und iPad gehen Bearbeiten und Löschen per Swipe; mit der Maus gibt es den nicht.
                             Button("Bearbeiten", systemImage: "pencil") { editing = item }
                             Button("Löschen", systemImage: "trash", role: .destructive) { actions.delete(item) }
+                            #endif
                         }
                     }
                 } header: {
@@ -152,6 +158,19 @@ struct ListScreen: View {
         #endif
         .scrollContentBackground(.hidden)
         .refreshable { tidyUp() }
+    }
+
+    /// „Verschieben", danach die Wahl der Liste. Ohne eine andere Liste gibt es nichts zu zeigen.
+    @ViewBuilder
+    private func moveMenu(for item: ListItem) -> some View {
+        let targets = lists.filter { $0 != list }
+        if !targets.isEmpty {
+            Menu("Verschieben", systemImage: "arrow.left.arrow.right") {
+                ForEach(targets) { target in
+                    Button(target.name) { actions.move(item, to: target) }
+                }
+            }
+        }
     }
 
     #if os(iOS)

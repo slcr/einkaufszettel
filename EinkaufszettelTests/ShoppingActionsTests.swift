@@ -29,6 +29,69 @@ struct ShoppingActionsTests {
         list.stats?.first { $0.key == key }
     }
 
+    // MARK: Verschieben
+
+    @Test func `moving takes everything along and the new list learns the item`() throws {
+        let drugstore = actions.createList(named: "Drogerie")
+        let item = add("Zahnseide", quantity: 2)
+        actions.update(item, name: item.name, quantity: 2, note: "gewachst", categoryID: "drogerie")
+        actions.setIcon(.catalog("zahnpasta"), for: item)
+        item.haUID = "abc"
+
+        let moved = try #require(actions.move(item, to: drugstore))
+        #expect(list.items?.isEmpty == true)
+        #expect(drugstore.items == [moved])
+        #expect(moved.name == "Zahnseide")
+        #expect(moved.quantity == 2)
+        #expect(moved.note == "gewachst")
+        #expect(moved.categoryID == "drogerie")
+        #expect(moved.customIcon == .catalog("zahnpasta"))
+        // Die Verknüpfung mit Home Assistant gehört zur alten Liste.
+        #expect(moved.haUID == nil)
+        #expect(stat("frei:zahnseide") == nil)
+        #expect(drugstore.stats?.first { $0.key == "frei:zahnseide" }?.addCount == 1)
+
+        // Und wieder zurück.
+        let back = try #require(actions.move(moved, to: list))
+        #expect(drugstore.items?.isEmpty == true)
+        #expect(back.quantity == 2)
+        #expect(back.note == "gewachst")
+        #expect(stat("frei:zahnseide")?.addCount == 1)
+    }
+
+    @Test func `moving onto an open item adds up, onto a done one reopens it`() throws {
+        let drugstore = actions.createList(named: "Drogerie")
+        let entry = actions.entry(for: "Zahnpasta", in: drugstore)
+        let there = actions.add(entry, to: drugstore, quantity: 2)
+        #expect(actions.move(add("Zahnpasta", quantity: 3), to: drugstore) == there)
+        #expect(there.quantity == 5)
+
+        actions.toggleDone(there)
+        #expect(actions.move(add("Zahnpasta"), to: drugstore) == there)
+        #expect(there.quantity == 1)
+        #expect(!there.isDone)
+        #expect(there.doneAt == nil)
+        #expect(drugstore.items?.count == 1)
+
+        // Ein abgehakter Artikel zählt beim offenen nicht dazu.
+        let done = add("Zahnpasta", quantity: 4)
+        actions.toggleDone(done)
+        actions.move(done, to: drugstore)
+        #expect(there.quantity == 1)
+        #expect(!there.isDone)
+    }
+
+    @Test func `moving an unlearned item does not teach the new list, same list is a no-op`() throws {
+        let drugstore = actions.createList(named: "Drogerie")
+        let entry = Entry(key: "angebot:lidl:1", name: "Duschgel", catalogID: nil, categoryID: "drogerie")
+        let item = actions.add(entry, to: list, learns: false)
+        #expect(actions.move(item, to: list) == nil)
+        #expect(list.items == [item])
+        let moved = try #require(actions.move(item, to: drugstore))
+        #expect(moved.key == "angebot:lidl:1")
+        #expect(drugstore.stats?.isEmpty != false)
+    }
+
     @Test func `adding a catalog item creates one open item and counts once`() throws {
         let item = add("Klopapier")
         #expect(item.key == "toilettenpapier")

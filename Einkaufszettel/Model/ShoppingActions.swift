@@ -214,6 +214,54 @@ struct ShoppingActions {
         context.saveIfNeeded()
     }
 
+    /// Verschiebt den Artikel auf eine andere Liste, mit Anzahl, Notiz, Bild und Haken. Steht er dort
+    /// schon, wird er eins damit: offen zählt die Anzahl dazu, sonst gilt der verschobene. Gelernt wird, als
+    /// wäre er gleich dort hinzugefügt worden; was die alte Liste nicht gelernt hat (Angebote), lernt auch
+    /// die neue nicht.
+    ///
+    /// Es entsteht ein neuer Artikel: eigene und geteilte Listen liegen in verschiedenen Stores, und die
+    /// Verknüpfung mit Home Assistant gehört zur alten Liste.
+    @discardableResult
+    func move(_ item: ListItem, to target: ShoppingList) -> ListItem? {
+        guard let source = item.list, source != target else { return nil }
+        let learned = stats(for: item.key, in: target).first
+        let entry = Entry(key: item.key, name: item.name, catalogID: item.catalogID,
+                          categoryID: learned?.categoryID ?? item.categoryID, icon: item.customIcon)
+        let existing = self.item(for: item.key, in: target)
+        let moved: ListItem
+        if let existing, !existing.isDone {
+            // Ein abgehakter Artikel ist schon gekauft und ändert am offenen nichts.
+            if !item.isDone { existing.quantity = Int32(clamped(Int(existing.quantity) + Int(item.quantity))) }
+            if existing.note.isEmpty { existing.note = item.note }
+            if existing.customIcon == nil { existing.customIcon = item.customIcon }
+            moved = existing
+        } else {
+            if let existing {
+                moved = existing
+            } else {
+                moved = ListItem(context: context)
+                context.place(moved, nextTo: target)
+                moved.uuid = UUID()
+                moved.key = entry.key
+                moved.catalogID = entry.catalogID
+                moved.list = target
+            }
+            moved.name = entry.name
+            moved.categoryID = entry.categoryID
+            moved.customIcon = entry.icon
+            moved.quantity = item.quantity
+            moved.note = item.note
+            moved.isDone = item.isDone
+            moved.doneAt = item.doneAt
+            moved.addedAt = now()
+            if !stats(for: item.key, in: source).isEmpty { bump(entry, in: target) }
+        }
+        unbump(key: item.key, in: source)
+        context.delete(item)
+        context.saveIfNeeded()
+        return moved
+    }
+
     /// Entfernt alle abgehakten Artikel. Liefert, wie viele es waren.
     @discardableResult
     func tidyUp(_ list: ShoppingList) -> Int {
