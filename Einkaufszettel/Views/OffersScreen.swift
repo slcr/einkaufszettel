@@ -19,6 +19,9 @@ struct OffersScreen: View {
     @State private var removeCount = 0
     /// Sucht in allen Märkten zugleich.
     @State private var query = ""
+    #if os(macOS)
+    @FocusState private var isSearchFocused: Bool
+    #endif
     /// Rubriken, die seit dem Öffnen umgeklappt wurden; sonst gilt `Offer.startsCollapsed`.
     @State private var toggledSections: Set<String> = []
 
@@ -117,9 +120,9 @@ struct OffersScreen: View {
                 }
             }
             .background(Theme.background)
+            #if os(iOS)
             .navigationTitle("Angebote")
             .searchable(text: $query, prompt: "Angebote durchsuchen")
-            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .title)
             #endif
@@ -148,7 +151,7 @@ struct OffersScreen: View {
             }
         }
         #if os(macOS)
-        .frame(minWidth: 640, idealWidth: 820, minHeight: 600, idealHeight: 760)
+        .frame(minWidth: 720, idealWidth: 820, minHeight: 600, idealHeight: 760)
         #endif
         .sensoryFeedback(.impact(weight: .light), trigger: addCount)
         .sensoryFeedback(.impact(flexibility: .soft), trigger: removeCount)
@@ -198,11 +201,16 @@ struct OffersScreen: View {
             .refreshable { await store.refresh() }
             // Leiste statt Einschub: darunter läuft der Inhalt weich unscharf aus.
             .safeAreaBar(edge: .top, spacing: 0) {
-                if !isSearching {
-                    header(sections: sections, store: store) { title in
-                        if isCollapsed(title) { toggle(title) }
-                        // Erst im nächsten Durchlauf, damit nur das Scrollen animiert, nicht das Aufklappen.
-                        Task { withAnimation(.snappy) { proxy.scrollTo(title, anchor: .top) } }
+                VStack(alignment: .leading, spacing: 0) {
+                    #if os(macOS)
+                    titleRow(store)
+                    #endif
+                    if !isSearching {
+                        header(sections: sections) { title in
+                            if isCollapsed(title) { toggle(title) }
+                            // Erst im nächsten Durchlauf, damit nur das Scrollen animiert, nicht das Aufklappen.
+                            Task { withAnimation(.snappy) { proxy.scrollTo(title, anchor: .top) } }
+                        }
                     }
                 }
             }
@@ -258,24 +266,84 @@ struct OffersScreen: View {
         }
     }
 
-    /// Markt wählen, Sprung zu den Rubriken; auf dem Mac dazwischen der Zeitraum.
-    private func header(sections: [(title: String, offers: [Offer])], store: OfferStore, jump: @escaping (String) -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Picker("Markt", selection: $market) {
-                ForEach(Market.allCases) { market in
-                    Text(market.name).tag(market)
+    private var marketPicker: some View {
+        Picker("Markt", selection: $market) {
+            ForEach(Market.allCases) { market in
+                Text(market.name).tag(market)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+    }
+
+    #if os(macOS)
+    /// Titel, Zeitraum, Markt und Suche in einer Zeile. Eigene Zeile statt Titelleiste: in einem Sheet setzt
+    /// macOS Titel und Suchfeld versetzt untereinander.
+    private func titleRow(_ store: OfferStore) -> some View {
+        HStack(spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("Angebote")
+                    .font(.title2.weight(.bold))
+                    .accessibilityAddTraits(.isHeader)
+                if !isSearching, let period = OfferText.period(of: store.offers(in: market)) {
+                    Text("gültig \(period)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding(.horizontal, 16)
-            #if os(macOS)
-            if let period = OfferText.period(of: store.offers(in: market)) {
-                Text("Gültig \(period)")
-                    .font(.subheadline)
+            .lineLimit(1)
+            .fixedSize()
+            Spacer(minLength: 0)
+            marketPicker
+                .fixedSize()
+                // Die Suche läuft über alle Märkte.
+                .disabled(isSearching)
+            searchField
+                .frame(width: 220)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 4)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            TextField("Angebote durchsuchen", text: $query)
+                .textFieldStyle(.plain)
+                .focused($isSearchFocused)
+            if !query.isEmpty {
+                Button("Suche löschen", systemImage: "xmark.circle.fill") { query = "" }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .padding(.horizontal, 20)
             }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 30)
+        .background(Theme.card, in: .capsule)
+        .overlay {
+            Capsule().strokeBorder(isSearchFocused ? Color.accentColor : Theme.hairline, lineWidth: isSearchFocused ? 2 : 1)
+        }
+        .contentShape(.capsule)
+        .onTapGesture { isSearchFocused = true }
+        .background {
+            Button("Suchen") { isSearchFocused = true }
+                .keyboardShortcut("f", modifiers: .command)
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
+    }
+    #endif
+
+    /// Markt wählen (auf dem Mac steht er in der Titelzeile) und Sprung zu den Rubriken.
+    private func header(sections: [(title: String, offers: [Offer])], jump: @escaping (String) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            #if os(iOS)
+            marketPicker
+                .padding(.horizontal, 16)
             #endif
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {

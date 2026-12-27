@@ -49,12 +49,6 @@ struct AddSheet: View {
         }
     }
 
-    #if os(iOS)
-    private static let layoutPlacement = ToolbarItemPlacement.topBarLeading
-    #else
-    private static let layoutPlacement = ToolbarItemPlacement.cancellationAction
-    #endif
-
     private enum Filter: Hashable {
         case frequent
         case recent
@@ -114,6 +108,9 @@ struct AddSheet: View {
             // System erst, wenn etwas darunter liegt.
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
+                    #if os(macOS)
+                    titleRow
+                    #endif
                     searchField
                     if parsed.name.isEmpty { chips }
                 }
@@ -128,23 +125,13 @@ struct AddSheet: View {
             .onChange(of: layout) { isScrolled = false }
             .scrollEdgeEffectHidden(true, for: .top)
             .background(Theme.background)
-            .navigationTitle("Hinzufügen")
             #if os(iOS)
+            .navigationTitle("Hinzufügen")
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: Self.layoutPlacement) {
-                    #if os(macOS)
-                    // Auf dem Mac direkt umschaltbar; ein Picker im Menü wäre dort ein Untermenü.
-                    Picker("Ansicht", selection: $layout) {
-                        ForEach(Layout.allCases) { layout in
-                            Label(layout.title, systemImage: layout.symbol).tag(layout)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelStyle(.iconOnly)
-                    .help("Ansicht")
-                    #else
+                #if os(iOS)
+                ToolbarItem(placement: .topBarLeading) {
                     Menu {
                         Picker("Ansicht", selection: $layout) {
                             ForEach(Layout.allCases) { layout in
@@ -155,8 +142,8 @@ struct AddSheet: View {
                     } label: {
                         Label("Ansicht", systemImage: layout.symbol)
                     }
-                    #endif
                 }
+                #endif
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Fertig") { dismiss() }
                 }
@@ -172,6 +159,33 @@ struct AddSheet: View {
             recent = actions.recent(for: list)
         }
     }
+
+    #if os(macOS)
+    /// Titel und Ansicht in einer Zeile, wie bei den Angeboten: die Titelleiste von macOS setzt den Titel in
+    /// einem Sheet eingerückt auf einen weißen Balken.
+    private var titleRow: some View {
+        HStack {
+            Text("Hinzufügen")
+                .font(.title2.weight(.bold))
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            // Direkt umschaltbar; ein Picker im Menü wäre auf dem Mac ein Untermenü.
+            Picker("Ansicht", selection: $layout) {
+                ForEach(Layout.allCases) { layout in
+                    Label(layout.title, systemImage: layout.symbol).tag(layout)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelStyle(.iconOnly)
+            .labelsHidden()
+            .fixedSize()
+            .help("Ansicht")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 4)
+    }
+    #endif
 
     // MARK: Suche
 
