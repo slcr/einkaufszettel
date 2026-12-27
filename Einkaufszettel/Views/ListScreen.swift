@@ -155,6 +155,10 @@ struct ListScreen: View {
         #if os(iOS)
         .listStyle(.insetGrouped)
         .contentMargins(.bottom, 96, for: .scrollContent)
+        #else
+        // Kommt eine Rubrik dazu, während die Liste offen ist (etwa aus iCloud), misst macOS deren Zeilen
+        // nicht aus und schneidet sie ab. Mit anderen Rubriken deshalb die Liste neu aufbauen.
+        .id(sections.map(\.category.id))
         #endif
         .scrollContentBackground(.hidden)
         .refreshable { tidyUp() }
